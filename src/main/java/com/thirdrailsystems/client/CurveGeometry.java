@@ -9,6 +9,7 @@ import org.joml.Matrix3f;
 import org.joml.Matrix4f;
 
 import com.simibubi.create.content.trains.track.BezierConnection;
+import com.thirdrailsystems.RailType;
 import com.thirdrailsystems.ThirdRailPath;
 import com.thirdrailsystems.ThirdRailPath.CurveKey;
 
@@ -30,7 +31,7 @@ public class CurveGeometry {
     /** Alles, was wir zu einer Kurve brauchen: Schienenstücke, Halterungen und Umrisslinien für die Vorschau. */
     public record Frames(List<Piece> rails, List<Piece> brackets, List<List<Vec3>> outline) {}
 
-    private record CacheKey(CurveKey curve, byte side) {}
+    private record CacheKey(CurveKey curve, byte side, RailType type) {}
     private record CacheEntry(BezierConnection connection, Frames frames) {}
 
     private static final Map<CacheKey, CacheEntry> CACHE = new HashMap<>();
@@ -39,12 +40,12 @@ public class CurveGeometry {
     private static final double V_BASE = 3 / 16.0;
 
     /** Holt die Lage aus dem Zwischenspeicher oder berechnet sie neu, wenn sich die Kurve geändert hat. */
-    public static Frames get(CurveKey key, byte side, BezierConnection bc) {
-        CacheKey cacheKey = new CacheKey(key, side);
+    public static Frames get(CurveKey key, byte side, RailType type, BezierConnection bc) {
+        CacheKey cacheKey = new CacheKey(key, side, type);
         CacheEntry cached = CACHE.get(cacheKey);
         if (cached != null && cached.connection() == bc)
             return cached.frames();
-        Frames frames = compute(bc, side);
+        Frames frames = compute(bc, side, type);
         CACHE.put(cacheKey, new CacheEntry(bc, frames));
         return frames;
     }
@@ -53,7 +54,7 @@ public class CurveGeometry {
         CACHE.clear();
     }
 
-    public static Frames compute(BezierConnection bc, byte side) {
+    public static Frames compute(BezierConnection bc, byte side, RailType type) {
         double sign = side == ThirdRailPath.SIDE_B ? -1 : 1;
         double uc = ThirdRailPath.RAIL_CENTER_OFFSET;
 
@@ -80,8 +81,8 @@ public class CurveGeometry {
             // Umrisslinien (4 Kanten der Stromschiene) für die Vorschau
             Vec3 up = up(tangents.get(i), outward.get(i), sign);
             int k = 0;
-            for (double u : new double[] { 1.32, 1.66 })
-                for (double v : new double[] { 0.56, 0.90 })
+            for (double u : new double[] { type.uMin, type.uMax })
+                for (double v : new double[] { type.vMin, type.vMax })
                     outline.get(k++).add(anchor.add(outward.get(i).scale(u - uc)).add(up.scale(v - V_BASE)));
 
             if (i == 0)

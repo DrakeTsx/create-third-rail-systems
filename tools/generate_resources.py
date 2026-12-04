@@ -51,6 +51,69 @@ BRACKET_PARTS = [
     (1.48, 1.60, 0.40, 0.58, 0.05, INSULATOR),   # Isolator unter der Schiene
 ]
 
+# ---------------------------------------------------------------------------
+# Die drei Bauarten (müssen zu RailType.java passen: Vorsilbe der Modellnamen und grobe Umrisse).
+#   side   = seitlich bestrichen (Hamburg S-Bahn) – die Teile oben
+#   bottom = von unten bestrichen (z. B. S-Bahn Berlin): Schiene hängt kopfüber, oben + seitlich abgedeckt,
+#            Kontaktfläche unten. Gehalten von einem Ausleger, der von außen über die Abdeckung greift.
+#   top    = von oben bestrichen (z. B. London, New York): Schiene steht auf Isolatoren, Kontaktfläche oben,
+#            darüber ein Schutzbrett auf Haltern (das "Cover", das man wie Copycats gestalten kann).
+#
+# Halter-Teile haben zusätzlich eine Angabe, wie sie sich in der Auflaufschräge mitbewegen:
+#   "ground" bleibt stehen, "rail"/"cover" wandert mit Schiene/Abdeckung,
+#   "post_rail"/"post_cover" steht am Boden und wird bis zur Schiene/Abdeckung verlängert bzw. gekürzt.
+# Die Schräge: du = wie weit sie am Ende nach außen biegt, dv_rail/dv_cover = wie weit Schiene/Abdeckung
+# am Ende hoch (+) oder runter (-) gehen. So kommt der Schleifschuh jeweils sanft auf die Schiene.
+# ---------------------------------------------------------------------------
+RAIL_TYPES = {
+    "side": {
+        "prefix": "",
+        "parts": CONTINUOUS_PARTS,
+        "brackets": [
+            (1.10, 1.76, -0.12, 0.00, 0.10, SLEEPER, "ground"),     # verlängerte Schwelle
+            (1.50, 1.62, 0.00, 0.40, 0.04, STEEL, "post_rail"),     # Stütze
+            (1.48, 1.60, 0.40, 0.58, 0.05, INSULATOR, "rail"),      # Isolator unter der Schiene
+        ],
+        "ramp": {"du": 0.22, "dv_rail": 0.0, "dv_cover": -0.06},
+        "warn": (1.666, 1.678, 0.60, 0.80, "rail"),
+    },
+    "bottom": {
+        "prefix": "bottom_",
+        "parts": [
+            (1.40, 1.60, 0.64, 0.78, STEEL),       # Stromschiene (kopfüber)
+            (1.42, 1.58, 0.625, 0.64, CONTACT),    # blanke Kontaktfläche unten
+            (1.47, 1.53, 0.78, 0.80, STEEL),       # Halter zwischen Schiene und Abdeckung
+            (1.34, 1.68, 0.80, 0.84, COVER),       # Abdeckung oben
+            (1.64, 1.68, 0.62, 0.80, COVER),       # Abdeckung außen
+            (1.34, 1.38, 0.70, 0.80, COVER),       # kurze Lippe zum Gleis hin (unten bleibt frei für den Schuh)
+        ],
+        "brackets": [
+            (1.10, 1.86, -0.12, 0.00, 0.10, SLEEPER, "ground"),     # verlängerte Schwelle
+            (1.74, 1.84, 0.00, 0.90, 0.04, STEEL, "post_cover"),    # Stütze außen
+            (1.44, 1.84, 0.84, 0.90, 0.04, STEEL, "cover"),         # Ausleger über der Abdeckung
+            (1.72, 1.86, 0.90, 0.96, 0.05, INSULATOR, "cover"),     # Isolator am Ausleger
+        ],
+        "ramp": {"du": 0.0, "dv_rail": 0.10, "dv_cover": 0.10},
+        "warn": (1.684, 1.696, 0.64, 0.78, "cover"),
+    },
+    "top": {
+        "prefix": "top_",
+        "parts": [
+            (1.40, 1.60, 0.32, 0.50, STEEL),       # Stromschiene
+            (1.42, 1.58, 0.50, 0.515, CONTACT),    # blanke Kontaktfläche oben
+            (1.30, 1.72, 0.64, 0.68, COVER),       # Schutzbrett darüber
+        ],
+        "brackets": [
+            (1.10, 1.80, -0.12, 0.00, 0.10, SLEEPER, "ground"),     # verlängerte Schwelle
+            (1.44, 1.56, 0.00, 0.32, 0.05, INSULATOR, "post_rail"), # Isolator unter der Schiene
+            (1.70, 1.76, 0.00, 0.64, 0.04, STEEL, "post_cover"),    # Stütze fürs Schutzbrett
+            (1.30, 1.76, 0.60, 0.64, 0.04, STEEL, "cover"),         # Träger unter dem Schutzbrett
+        ],
+        "ramp": {"du": 0.0, "dv_rail": -0.12, "dv_cover": 0.0},
+        "warn": (1.602, 1.614, 0.34, 0.48, "rail"),
+    },
+}
+
 TEX_COLUMNS = 8      # Textur ist 32x32, 8 Spalten à 4 Pixel
 TEX_SIZE = 32
 
@@ -252,7 +315,8 @@ def wanted(col, part):
     return (col == COVER) == (part == "cover")
 
 
-def straight_obj(shape, side, bracket=False, part="rail"):
+def straight_obj(shape, side, bracket=False, part="rail", kind="side"):
+    t = RAIL_TYPES[kind]
     origin, d, (w0, w1) = STRAIGHT_SHAPES[shape]
     n = (d[2], 0, -d[0])  # Seite A = "links" in Create-Richtung (oben x Richtung)
     if side == "b":
@@ -264,30 +328,31 @@ def straight_obj(shape, side, bracket=False, part="rail"):
     o = Obj()
     if bracket:
         wc = (w0 + w1) / 2
-        for (umin, umax, vmin, vmax, hw, col) in BRACKET_PARTS:
+        for (umin, umax, vmin, vmax, hw, col, mode) in t["brackets"]:
             o.box(to_world, umin, umax, vmin, vmax, wc - hw, wc + hw, col)
-        return o.text(f"# Halterung {shape} Seite {side.upper()} (generiert)\nmtllib third_rail.mtl\n\n")
-    for (umin, umax, vmin, vmax, col) in CONTINUOUS_PARTS:
+        return o.text(f"# Halterung {kind} {shape} Seite {side.upper()} (generiert)\nmtllib third_rail.mtl\n\n")
+    for (umin, umax, vmin, vmax, col) in t["parts"]:
         if wanted(col, part):
             o.box(to_world, umin, umax, vmin, vmax, w0, w1, col)
-    return o.text(f"# Stromschiene {shape} Seite {side.upper()} {part} (generiert)\nmtllib third_rail.mtl\n\n")
+    return o.text(f"# Stromschiene {kind} {shape} Seite {side.upper()} {part} (generiert)\nmtllib third_rail.mtl\n\n")
 
 
 RAIL_CENTER = 1.49   # muss zu ThirdRailPath.RAIL_CENTER_OFFSET passen
 CURVE_V_BASE = 3 / 16  # Höhe von Create's Kurvenpunkten über der Blockunterkante
 
 
-def curve_obj(bracket=False, part="rail"):
+def curve_obj(bracket=False, part="rail", kind="side"):
     """Kurvenstücke: X = nach außen (ab Schienenmitte), Y = Höhe (ab Kurvenpunkt), Z = entlang (0..1, wird gestreckt)."""
     def to_world(u, v, w):
         return (u - RAIL_CENTER, v - CURVE_V_BASE, w)
 
+    t = RAIL_TYPES[kind]
     o = Obj()
     if bracket:
-        for (umin, umax, vmin, vmax, hw, col) in BRACKET_PARTS:
+        for (umin, umax, vmin, vmax, hw, col, mode) in t["brackets"]:
             o.box(to_world, umin, umax, vmin, vmax, -hw, hw, col)
-        return o.text("# Halterung für Kurven (generiert)\nmtllib third_rail.mtl\n\n")
-    for (umin, umax, vmin, vmax, col) in CONTINUOUS_PARTS:
+        return o.text(f"# Halterung für Kurven {kind} (generiert)\nmtllib third_rail.mtl\n\n")
+    for (umin, umax, vmin, vmax, col) in t["parts"]:
         if not wanted(col, part):
             continue
         # etwas länger als 1, damit an den Übergängen der Kurvenstücke keine Lücken entstehen
@@ -302,31 +367,37 @@ RAMP_SHIFT = 0.22
 RAMP_COVER_DROP = 0.06
 
 
-def ramp_obj(mirror=False, part="rail"):
+def ramp_obj(mirror=False, part="rail", kind="side"):
     """X = nach außen, Y = Höhe (ab Kurvenpunkt-Höhe), Z = vom Schienenende weg (bei mirror in -Z)."""
-    def shear(shift, drop):
+    t = RAIL_TYPES[kind]
+    r = t["ramp"]
+
+    def shear(group, stretch=False):
+        """group: 'rail', 'cover' oder 'ground'. stretch: nur die Oberkante bewegt sich (Stützen vom Boden aus)."""
+        dv = {"rail": r["dv_rail"], "cover": r["dv_cover"]}.get(group, 0.0)
+
         def to_world(u, v, w):
-            t = w / RAMP_LEN
-            return (u - RAIL_CENTER + shift * t, v - CURVE_V_BASE - drop * t, -w if mirror else w)
+            f = w / RAMP_LEN
+            dy = dv * f if (not stretch or v > 0.05) else 0.0
+            return (u - RAIL_CENTER + r["du"] * f, v - CURVE_V_BASE + dy, -w if mirror else w)
         return to_world
 
     o = Obj()
-    for (umin, umax, vmin, vmax, col) in CONTINUOUS_PARTS:
+    for (umin, umax, vmin, vmax, col) in t["parts"]:
         if not wanted(col, part):
             continue
-        drop = RAMP_COVER_DROP if col == COVER else 0.0
-        o.box(shear(RAMP_SHIFT, drop), umin, umax, vmin, vmax, 0.0, RAMP_LEN, col)
-    if part != "cover":
-        # Warnanstrich (gelb-schwarz) außen an der Schräge
-        o.box(shear(RAMP_SHIFT, 0.0), 1.666, 1.678, 0.60, 0.80, 0.05, RAMP_LEN, WARN)
+        o.box(shear("cover" if col == COVER else "rail"), umin, umax, vmin, vmax, 0.0, RAMP_LEN, col)
     if part == "cover":
-        return o.text("# Abdeckung der Auflaufschräge (generiert)\nmtllib third_rail.mtl\n\n")
-    # eine Halterung in der Mitte der Schräge
+        return o.text(f"# Abdeckung der Auflaufschräge {kind} (generiert)\nmtllib third_rail.mtl\n\n")
+    # Warnanstrich (gelb-schwarz) außen an der Schräge
+    (u0, u1, v0, v1, group) = t["warn"]
+    o.box(shear(group), u0, u1, v0, v1, 0.05, RAMP_LEN, WARN)
+    # eine Halterung in der Mitte der Schräge (bewegt sich passend mit)
     wc = RAMP_LEN * 0.55
-    shift = RAMP_SHIFT * wc / RAMP_LEN
-    for (umin, umax, vmin, vmax, hw, col) in BRACKET_PARTS:
-        o.box(shear(0.0, 0.0), umin + shift, umax + shift, vmin, vmax, wc - hw, wc + hw, col)
-    return o.text("# Auflaufschräge (generiert)\nmtllib third_rail.mtl\n\n")
+    for (umin, umax, vmin, vmax, hw, col, mode) in t["brackets"]:
+        group = mode.replace("post_", "")
+        o.box(shear(group, stretch=mode.startswith("post_")), umin, umax, vmin, vmax, wc - hw, wc + hw, col)
+    return o.text(f"# Auflaufschräge {kind} (generiert)\nmtllib third_rail.mtl\n\n")
 
 
 # ---------------------------------------------------------------------------
@@ -402,12 +473,6 @@ BOGEY_PARTS = [
     (0.88, 1.04, 0.62, 0.88, -0.56, -0.50, T_BRAKE, "Bremsklotz vorne"),
     (0.84, 0.98, 0.84, 0.96, 0.40, 0.56, T_RED, "Bremszylinder hinten"),
     (0.84, 0.98, 0.84, 0.96, -0.56, -0.40, T_RED, "Bremszylinder vorne"),
-    # Schleifschuh: isolierender Balken zwischen den Achslagern, Halter, Schuh an der Kontaktfläche (x = 1.38)
-    (1.24, 1.30, 0.80, 0.88, -0.88, 0.88, T_INSUL, "Schleifschuhbalken"),
-    (1.25, 1.30, 0.70, 0.80, 0.10, 0.16, T_AXLE, "Schuhhalter hinten"),
-    (1.25, 1.30, 0.70, 0.80, -0.16, -0.10, T_AXLE, "Schuhhalter vorne"),
-    (1.29, 1.375, 0.64, 0.78, -0.28, 0.28, T_SHOE, "Schleifschuh"),
-    (1.21, 1.24, 0.74, 0.96, 0.30, 0.34, T_SPRING, "Stromkabel"),
 ]
 
 # Runde Teile: (Achse, Mitte (x, y, z), von, bis, Radius, Ecken, Kachel Mantel, Kachel Deckel, Name)
@@ -430,24 +495,44 @@ WHEEL_R = WHEEL_INNER / math.cos(math.pi / 8)   # Achteck: flache Seite liegt au
 FLANGE_R = WHEEL_R + 0.06
 
 
-# Diese Teile gehören zum Stromabnehmer und kommen in ein eigenes Modell (für die Variante ohne Stromabnehmer)
-SHOE_PARTS = {"Schleifschuhbalken", "Schuhhalter hinten", "Schuhhalter vorne", "Schleifschuh", "Stromkabel"}
+# Schleifschuhe je Bauart (eigenes Modell, damit es Drehgestelle mit und ohne Stromabnehmer gibt).
+# Isolierender Balken zwischen den Achslagern, zwei Halter, Schuh an der Kontaktfläche, Stromkabel zum Rahmen.
+BOGEY_SHOES = {
+    "side": [   # Schuh drückt von der Gleisseite gegen die Kontaktfläche bei x = 1.38
+        (1.24, 1.30, 0.80, 0.88, -0.88, 0.88, T_INSUL, "Schleifschuhbalken"),
+        (1.25, 1.30, 0.70, 0.80, 0.10, 0.16, T_AXLE, "Schuhhalter hinten"),
+        (1.25, 1.30, 0.70, 0.80, -0.16, -0.10, T_AXLE, "Schuhhalter vorne"),
+        (1.29, 1.375, 0.64, 0.78, -0.28, 0.28, T_SHOE, "Schleifschuh"),
+        (1.21, 1.24, 0.74, 0.96, 0.30, 0.34, T_SPRING, "Stromkabel"),
+    ],
+    "bottom": [  # Halter greifen unter die Schiene, Schuh drückt von unten gegen die Kontaktfläche bei y = 0.625
+        (1.21, 1.29, 0.52, 0.64, -0.88, 0.88, T_INSUL, "Schleifschuhbalken"),
+        (1.26, 1.44, 0.53, 0.57, 0.08, 0.14, T_AXLE, "Schuhhalter hinten"),
+        (1.26, 1.44, 0.53, 0.57, -0.14, -0.08, T_AXLE, "Schuhhalter vorne"),
+        (1.40, 1.60, 0.565, 0.62, -0.26, 0.26, T_SHOE, "Schleifschuh"),
+        (1.21, 1.24, 0.60, 0.96, 0.30, 0.34, T_SPRING, "Stromkabel"),
+    ],
+    "top": [     # Halter greifen zwischen Schiene und Schutzbrett, Schuh gleitet oben auf der Kontaktfläche (y = 0.515)
+        (1.21, 1.29, 0.54, 0.63, -0.88, 0.88, T_INSUL, "Schleifschuhbalken"),
+        (1.26, 1.46, 0.555, 0.585, 0.08, 0.14, T_AXLE, "Schuhhalter hinten"),
+        (1.26, 1.46, 0.555, 0.585, -0.14, -0.08, T_AXLE, "Schuhhalter vorne"),
+        (1.42, 1.58, 0.52, 0.56, -0.26, 0.26, T_SHOE, "Schleifschuh"),
+        (1.21, 1.24, 0.60, 0.96, 0.30, 0.34, T_SPRING, "Stromkabel"),
+    ],
+}
 
 
-def bogey_shoes_obj():
+def bogey_shoes_obj(kind="side"):
     o = Obj()
-    for (x0, x1, y0, y1, z0, z1, tile, name) in BOGEY_PARTS:
-        if name in SHOE_PARTS:
-            for sx in (1, -1):
-                o.tile_box(lambda u, v, w, sx=sx: (sx * u, v, w), x0, x1, y0, y1, z0, z1, tile)
-    return o.text("# S-Bahn-Drehgestell Schleifschuhe (generiert)\nmtllib third_rail.mtl\n\n")
+    for (x0, x1, y0, y1, z0, z1, tile, name) in BOGEY_SHOES[kind]:
+        for sx in (1, -1):
+            o.tile_box(lambda u, v, w, sx=sx: (sx * u, v, w), x0, x1, y0, y1, z0, z1, tile)
+    return o.text(f"# S-Bahn-Drehgestell Schleifschuhe {kind} (generiert)\nmtllib third_rail.mtl\n\n")
 
 
 def bogey_frame_obj():
     o = Obj()
     for (x0, x1, y0, y1, z0, z1, tile, name) in BOGEY_PARTS:
-        if name in SHOE_PARTS:
-            continue
         for sx in (1, -1):
             o.tile_box(lambda u, v, w, sx=sx: (sx * u, v, w), x0, x1, y0, y1, z0, z1, tile)
     for (axis, (cx, cy, cz), a0, a1, r, n, side_tile, cap_tile, name) in BOGEY_ROUND:
@@ -579,7 +664,21 @@ def make_texture():
     return img
 
 
-def make_bogey_icon(with_shoes):
+def draw_arrow(d, kind, x, y):
+    """Kleiner gelber Pfeil, der zeigt, von wo der Schleifschuh an die Schiene drückt."""
+    c = (244, 194, 40, 255)
+    if kind == "bottom":      # von unten nach oben
+        d.polygon([(x + 1, y), (x + 3, y + 2), (x - 1, y + 2)], fill=c)
+        d.line([(x + 1, y + 2), (x + 1, y + 4)], fill=c)
+    elif kind == "top":       # von oben nach unten
+        d.polygon([(x + 1, y + 4), (x + 3, y + 2), (x - 1, y + 2)], fill=c)
+        d.line([(x + 1, y), (x + 1, y + 2)], fill=c)
+    else:                     # seitlich
+        d.polygon([(x + 4, y + 2), (x + 2, y), (x + 2, y + 4)], fill=c)
+        d.line([(x, y + 2), (x + 2, y + 2)], fill=c)
+
+
+def make_bogey_icon(with_shoes, kind="side"):
     """16x16-Symbol fürs Drehgestell-Menü von Steam 'n' Rails (Seitenansicht)."""
     img = Image.new("RGBA", (16, 16), (0, 0, 0, 0))
     d = ImageDraw.Draw(img)
@@ -597,6 +696,7 @@ def make_bogey_icon(with_shoes):
         d.rectangle([7, 7, 8, 8], fill=(30, 30, 34, 255))          # Schleifschuh zwischen den Rädern
         bolt = [(13, 0), (11, 3), (12, 3), (11, 5), (14, 2), (13, 2), (14, 0)]
         d.polygon(bolt, fill=(244, 194, 40, 255))                  # kleiner Blitz = mit Stromabnehmer
+        draw_arrow(d, kind, 0, 0)                                  # Pfeil = Bauart der Schleifschuhe
     return img
 
 
@@ -610,10 +710,21 @@ def make_warning_stripes():
     return img
 
 
-def make_item_icon():
-    """Inventar-Symbol: ein Stück Stromschiene mit weißer Haube, schräg von der Seite."""
+def make_item_icon(kind="side"):
+    """Inventar-Symbol: ein Stück Stromschiene schräg von der Seite, mit Pfeil für die Bauart."""
     img = Image.new("RGBA", (16, 16), (0, 0, 0, 0))
     d = ImageDraw.Draw(img)
+    if kind == "top":
+        for i in range(12):
+            x, y = 2 + i, 12 - i
+            d.line([(x, y - 1), (x + 1, y - 1)], fill=(225, 225, 218, 255))   # Schutzbrett
+            d.point((x, y + 2), fill=(190, 194, 200, 255))                    # Kontaktfläche oben
+            d.line([(x, y + 3), (x, y + 4)], fill=(60, 62, 66, 255))         # Schiene
+        for x0 in (4, 10):
+            y0 = 14 - (x0 - 2)
+            d.line([(x0, y0 + 4), (x0, y0 + 6)], fill=(120, 82, 60, 255))    # Isolatoren
+        draw_arrow(d, kind, 11, 11)
+        return img
     for i in range(12):
         x, y = 2 + i, 12 - i
         d.line([(x, y), (x + 1, y)], fill=(225, 225, 218, 255))          # Haube oben
@@ -623,6 +734,8 @@ def make_item_icon():
     for x0 in (4, 10):                                                   # zwei Stützen
         y0 = 14 - (x0 - 2)
         d.line([(x0, y0 + 4), (x0, y0 + 6)], fill=(40, 40, 42, 255))
+    if kind != "side":
+        draw_arrow(d, kind, 11, 11)
     return img
 
 
@@ -636,46 +749,41 @@ def png_bytes(img):
 def main():
     write(os.path.join(ASSETS, "models", "block", "third_rail", "third_rail.mtl"), MTL)
 
-    for side in ("a", "b"):
-        for shape in STRAIGHT_SHAPES:
-            rel = f"block/third_rail/{shape}_{side}"
-            write(os.path.join(ASSETS, "models", rel + ".obj"), straight_obj(shape, side))
-            write_json(os.path.join(ASSETS, "models", rel + ".json"), obj_model_json(rel + ".obj"))
-            rel = f"block/third_rail/{shape}_{side}_cover"
-            write(os.path.join(ASSETS, "models", rel + ".obj"), straight_obj(shape, side, part="cover"))
-            write_json(os.path.join(ASSETS, "models", rel + ".json"), obj_model_json(rel + ".obj"))
-            rel = f"block/third_rail/bracket_{shape}_{side}"
-            write(os.path.join(ASSETS, "models", rel + ".obj"), straight_obj(shape, side, bracket=True))
-            write_json(os.path.join(ASSETS, "models", rel + ".json"), obj_model_json(rel + ".obj"))
-
-    for name, mirror in (("ramp", False), ("ramp_mirrored", True)):
+    def model(name, text):
         rel = f"block/third_rail/{name}"
-        write(os.path.join(ASSETS, "models", rel + ".obj"), ramp_obj(mirror))
-        write_json(os.path.join(ASSETS, "models", rel + ".json"), obj_model_json(rel + ".obj"))
-        rel = f"block/third_rail/{name}_cover"
-        write(os.path.join(ASSETS, "models", rel + ".obj"), ramp_obj(mirror, part="cover"))
+        write(os.path.join(ASSETS, "models", rel + ".obj"), text)
         write_json(os.path.join(ASSETS, "models", rel + ".json"), obj_model_json(rel + ".obj"))
 
-    for name, fn in (("sbahn_frame", bogey_frame_obj), ("sbahn_shoes", bogey_shoes_obj),
-                     ("sbahn_wheels", bogey_wheels_obj)):
+    for kind, t in RAIL_TYPES.items():
+        p = t["prefix"]
+        for side in ("a", "b"):
+            for shape in STRAIGHT_SHAPES:
+                model(f"{p}{shape}_{side}", straight_obj(shape, side, kind=kind))
+                model(f"{p}{shape}_{side}_cover", straight_obj(shape, side, part="cover", kind=kind))
+                model(f"{p}bracket_{shape}_{side}", straight_obj(shape, side, bracket=True, kind=kind))
+        for name, mirror in (("ramp", False), ("ramp_mirrored", True)):
+            model(f"{p}{name}", ramp_obj(mirror, kind=kind))
+            model(f"{p}{name}_cover", ramp_obj(mirror, part="cover", kind=kind))
+        model(f"{p}curve_rail", curve_obj(kind=kind))
+        model(f"{p}curve_rail_cover", curve_obj(part="cover", kind=kind))
+        model(f"{p}curve_bracket", curve_obj(bracket=True, kind=kind))
+
+    bogey_models = [("sbahn_frame", bogey_frame_obj), ("sbahn_wheels", bogey_wheels_obj)]
+    bogey_models += [(RAIL_TYPES[k]["prefix"] + "sbahn_shoes", lambda k=k: bogey_shoes_obj(k)) for k in RAIL_TYPES]
+    for name, fn in bogey_models:
         rel = f"block/bogey/{name}"
         write(os.path.join(ASSETS, "models", rel + ".obj"), fn())
         write(os.path.join(ASSETS, "models", "block", "bogey", "third_rail.mtl"), MTL)
         write_json(os.path.join(ASSETS, "models", rel + ".json"), obj_model_json(rel + ".obj"))
 
-    for name, bracket in (("curve_rail", False), ("curve_bracket", True)):
-        rel = f"block/third_rail/{name}"
-        write(os.path.join(ASSETS, "models", rel + ".obj"), curve_obj(bracket))
-        write_json(os.path.join(ASSETS, "models", rel + ".json"), obj_model_json(rel + ".obj"))
-    rel = "block/third_rail/curve_rail_cover"
-    write(os.path.join(ASSETS, "models", rel + ".obj"), curve_obj(part="cover"))
-    write_json(os.path.join(ASSETS, "models", rel + ".json"), obj_model_json(rel + ".obj"))
 
     write(os.path.join(ASSETS, "textures", "block", "third_rail.png"), png_bytes(make_texture()))
     write(os.path.join(ASSETS, "textures", "block", "warning_stripes.png"), png_bytes(make_warning_stripes()))
     write(os.path.join(ASSETS, "textures", "block", "bogey.png"), png_bytes(make_bogey_texture()))
-    for name, shoes in (("sbahn", True), ("sbahn_plain", False)):
-        write(os.path.join(ASSETS, "textures", "gui", "bogey_icons", name + "_icon.png"), png_bytes(make_bogey_icon(shoes)))
+    for name, shoes, kind in (("sbahn", True, "side"), ("sbahn_bottom", True, "bottom"),
+                              ("sbahn_top", True, "top"), ("sbahn_plain", False, "side")):
+        write(os.path.join(ASSETS, "textures", "gui", "bogey_icons", name + "_icon.png"),
+              png_bytes(make_bogey_icon(shoes, kind)))
 
     # Stromabnehmer
     write_json(os.path.join(ASSETS, "models", "block", "current_collector.json"), pickup_model())
@@ -699,11 +807,21 @@ def main():
                         {"item": "create:copper_sheet"}],
         "result": {"item": f"{MOD}:current_collector", "count": 2},
     })
-    write(os.path.join(ASSETS, "textures", "item", "third_rail.png"), png_bytes(make_item_icon()))
-    write_json(os.path.join(ASSETS, "models", "item", "third_rail.json"), {
-        "parent": "minecraft:item/generated",
-        "textures": {"layer0": f"{MOD}:item/third_rail"},
-    })
+    items = (("third_rail", "side"), ("third_rail_bottom", "bottom"), ("third_rail_top", "top"))
+    for item, kind in items:
+        write(os.path.join(ASSETS, "textures", "item", item + ".png"), png_bytes(make_item_icon(kind)))
+        write_json(os.path.join(ASSETS, "models", "item", item + ".json"), {
+            "parent": "minecraft:item/generated",
+            "textures": {"layer0": f"{MOD}:item/{item}"},
+        })
+    # Bauart in der Werkbank umwandeln: seitlich -> von unten -> von oben -> seitlich
+    for i, (item, kind) in enumerate(items):
+        nxt = items[(i + 1) % len(items)][0]
+        write_json(os.path.join(DATA, MOD, "recipes", f"{nxt}_from_{item}.json"), {
+            "type": "minecraft:crafting_shapeless",
+            "ingredients": [{"item": f"{MOD}:{item}"}],
+            "result": {"item": f"{MOD}:{nxt}"},
+        })
 
     # Rezept: 2 Eisenbleche + 1 Andesitlegierung + 1 weißer Farbstoff = 8 Stromschienen
     write_json(os.path.join(DATA, MOD, "recipes", "third_rail.json"), {
@@ -715,7 +833,12 @@ def main():
 
     lang = {
         "de_de": {
-            f"item.{MOD}.third_rail": "Stromschiene",
+            f"item.{MOD}.third_rail": "Stromschiene (seitlich bestrichen)",
+            f"item.{MOD}.third_rail_bottom": "Stromschiene (von unten bestrichen)",
+            f"item.{MOD}.third_rail_top": "Stromschiene (von oben bestrichen)",
+            f"{MOD}.tooltip.type.side": "Seitlich bestrichen – z. B. S-Bahn Hamburg",
+            f"{MOD}.tooltip.type.bottom": "Von unten bestrichen – z. B. S-Bahn Berlin",
+            f"{MOD}.tooltip.type.top": "Von oben bestrichen – z. B. London, New York",
             f"{MOD}.tooltip.1": "Wird auf bestehende Create-Gleise gelegt.",
             f"{MOD}.tooltip.2": "Shift + Mausrad: Seite wechseln",
             f"{MOD}.tooltip.3": "Rechtsklick auf Gleis: Anfang, nochmal: Ende",
@@ -729,7 +852,9 @@ def main():
             f"block.{MOD}.current_collector": "Stromabnehmer",
             f"{MOD}.tooltip.collector.1": "Seitlich an ein Drehgestell setzen (Seitenfläche anklicken).",
             f"{MOD}.tooltip.collector.2": "Der Schleifschuh liegt dann an der Stromschiene an.",
-            f"{MOD}.bogey.style.sbahn": "S-Bahn-Drehgestell (Stromabnehmer)",
+            f"{MOD}.bogey.style.sbahn": "S-Bahn-Drehgestell (Stromabnehmer seitlich)",
+            f"{MOD}.bogey.style.sbahn_bottom": "S-Bahn-Drehgestell (Stromabnehmer von unten)",
+            f"{MOD}.bogey.style.sbahn_top": "S-Bahn-Drehgestell (Stromabnehmer von oben)",
             f"{MOD}.bogey.style.sbahn_plain": "S-Bahn-Drehgestell (ohne Stromabnehmer)",
             f"{MOD}.gui.bogey_menu.category.sbahn": "Third-Rail-Systems",
             f"{MOD}.msg.cover_set": "Abdeckung aus %s (%s Stücke)",
@@ -750,7 +875,12 @@ def main():
             f"{MOD}.error.unsupported_gauge": "Auf dieser Spurweite (Breitspur, Schmalspur, Monorail) passt keine Stromschiene",
         },
         "en_us": {
-            f"item.{MOD}.third_rail": "Third Rail",
+            f"item.{MOD}.third_rail": "Third Rail (Side Contact)",
+            f"item.{MOD}.third_rail_bottom": "Third Rail (Bottom Contact)",
+            f"item.{MOD}.third_rail_top": "Third Rail (Top Contact)",
+            f"{MOD}.tooltip.type.side": "Side contact – e.g. Hamburg S-Bahn",
+            f"{MOD}.tooltip.type.bottom": "Bottom contact – e.g. Berlin S-Bahn",
+            f"{MOD}.tooltip.type.top": "Top contact – e.g. London, New York",
             f"{MOD}.tooltip.1": "Placed onto existing Create tracks.",
             f"{MOD}.tooltip.2": "Shift + Scroll: switch side",
             f"{MOD}.tooltip.3": "Right-click track: start, again: end",
@@ -764,7 +894,9 @@ def main():
             f"block.{MOD}.current_collector": "Third Rail Shoe",
             f"{MOD}.tooltip.collector.1": "Place on the side of a bogey (click its side face).",
             f"{MOD}.tooltip.collector.2": "The collector shoe then touches the third rail.",
-            f"{MOD}.bogey.style.sbahn": "S-Bahn Bogey (Collector Shoes)",
+            f"{MOD}.bogey.style.sbahn": "S-Bahn Bogey (Side Contact Shoes)",
+            f"{MOD}.bogey.style.sbahn_bottom": "S-Bahn Bogey (Bottom Contact Shoes)",
+            f"{MOD}.bogey.style.sbahn_top": "S-Bahn Bogey (Top Contact Shoes)",
             f"{MOD}.bogey.style.sbahn_plain": "S-Bahn Bogey (No Collector)",
             f"{MOD}.gui.bogey_menu.category.sbahn": "Third-Rail-Systems",
             f"{MOD}.msg.cover_set": "Cover made of %s (%s pieces)",

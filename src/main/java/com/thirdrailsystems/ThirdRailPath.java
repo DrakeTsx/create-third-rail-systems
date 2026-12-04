@@ -21,7 +21,10 @@ import net.minecraft.world.phys.AABB;
  *
  * Seiten: Jede gerade Gleisform hat eine feste Richtung (z. B. Nord-Süd). Seite A liegt links davon,
  * Seite B rechts davon (fest in der Welt, unabhängig davon, wie man das Gleis gebaut hat).
- * Gespeichert wird pro Gleisblock ein Byte: Bit 1 = Seite A, Bit 2 = Seite B (beide gleichzeitig ist erlaubt).
+ * Gespeichert wird pro Gleisblock (und pro Kurve) ein Byte:
+ *   Bit 0 = Seite A belegt, Bit 1 = Seite B belegt (beide gleichzeitig ist erlaubt),
+ *   Bits 2-3 = Bauart auf Seite A, Bits 4-5 = Bauart auf Seite B (siehe RailType; 0 = seitlich bestrichen).
+ * Alte Welten kennen nur die Bits 0-1 und gelten damit automatisch als "seitlich bestrichen".
  */
 public final class ThirdRailPath {
 
@@ -43,6 +46,40 @@ public final class ThirdRailPath {
     public static final double RAIL_CENTER_OFFSET = 1.49;
 
     private ThirdRailPath() {}
+
+    // ---------------- Bauart im gespeicherten Byte ----------------
+
+    private static int typeShift(byte side) {
+        return side == SIDE_B ? 4 : 2;
+    }
+
+    /** Bauart der Stromschiene auf einer Seite. */
+    public static RailType typeOf(byte state, byte side) {
+        return RailType.byId(((state & 0xFF) >> typeShift(side)) & 3);
+    }
+
+    /** Setzt eine Seite (mit Bauart) im gespeicherten Byte. */
+    public static byte withSide(byte state, byte side, RailType type) {
+        int s = state & 0xFF;
+        s &= ~(3 << typeShift(side));
+        s |= side | (type.id << typeShift(side));
+        return (byte) s;
+    }
+
+    /** Entfernt eine Seite (samt Bauart) aus dem gespeicherten Byte. */
+    public static byte withoutSide(byte state, byte side) {
+        int s = state & 0xFF;
+        s &= ~side;
+        s &= ~(3 << typeShift(side));
+        return (byte) ((s & 3) == 0 ? 0 : s);
+    }
+
+    /** Wie viele Seiten belegt sind (0, 1 oder 2). */
+    public static int sideCount(byte state) {
+        return Integer.bitCount(state & 3);
+    }
+
+    public static final byte[] SIDES = { SIDE_A, SIDE_B };
 
     /**
      * Eine Kurve, eindeutig beschrieben durch ihre beiden Endblöcke (a ist immer der "kleinere", damit
@@ -199,19 +236,19 @@ public final class ThirdRailPath {
      * Grobe Box um die Stromschiene in einem Gleisblock (relativ zum Block), für die Vorschau-Umrisse.
      * Die Maße passen zu den Modellen aus tools/generate_resources.py.
      */
-    public static AABB railBox(TrackShape shape, byte side) {
+    public static AABB railBox(TrackShape shape, byte side, RailType type) {
         Straight g = straight(shape);
         double[] origin = { g.ox(), g.oz() }, dir = { g.dx(), g.dz() };
         double w0 = g.w0(), w1 = g.w1();
         double nx = g.nx(side), nz = g.nz(side);
         double minX = Double.MAX_VALUE, minZ = Double.MAX_VALUE, maxX = -Double.MAX_VALUE, maxZ = -Double.MAX_VALUE;
-        for (double u : new double[] { 1.32, 1.66 })
+        for (double u : new double[] { type.uMin, type.uMax })
             for (double w : new double[] { w0, w1 }) {
                 double x = origin[0] + nx * u + dir[0] * w;
                 double z = origin[1] + nz * u + dir[1] * w;
                 minX = Math.min(minX, x); maxX = Math.max(maxX, x);
                 minZ = Math.min(minZ, z); maxZ = Math.max(maxZ, z);
             }
-        return new AABB(minX, 0.56, minZ, maxX, 0.90, maxZ);
+        return new AABB(minX, type.vMin, minZ, maxX, type.vMax, maxZ);
     }
 }

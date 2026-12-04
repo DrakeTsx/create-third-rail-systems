@@ -41,7 +41,7 @@ public class CommonEvents {
     @SubscribeEvent
     public static void onRightClickBlock(PlayerInteractEvent.RightClickBlock event) {
         ItemStack stack = event.getItemStack();
-        if (!stack.is(ModItems.THIRD_RAIL.get()))
+        if (RailType.of(stack) == null)
             return;
         BlockPos pos = event.getPos();
         if (!(event.getLevel().getBlockState(pos).getBlock() instanceof TrackBlock))
@@ -66,8 +66,7 @@ public class CommonEvents {
             return;
         data.set(pos, (byte) 0);
         ModNetwork.syncChunk(level, new ChunkPos(pos));
-        if (!player.getAbilities().instabuild)
-            player.getInventory().placeItemBackInInventory(new ItemStack(ModItems.THIRD_RAIL.get(), Integer.bitCount(sides)));
+        ThirdRailItem.refundAll(player, sides, 1);
         level.playSound(null, pos, SoundEvents.NETHERITE_BLOCK_BREAK, SoundSource.BLOCKS, 0.8f, 1.2f);
         player.displayClientMessage(Component.translatable("create_third_rail_systems.msg.removed"), true);
     }
@@ -85,7 +84,7 @@ public class CommonEvents {
         data.set(pos, (byte) 0);
         ModNetwork.syncChunk(level, new ChunkPos(pos));
         if (event.getPlayer() == null || !event.getPlayer().getAbilities().instabuild)
-            Block.popResource(level, pos, new ItemStack(ModItems.THIRD_RAIL.get(), Integer.bitCount(sides)));
+            ThirdRailItem.dropAll(level, pos, sides, 1);
     }
 
     /** Ein Spieler bekommt einen Chunk zu sehen: ThirdRailSystems darin mitschicken. */
@@ -116,9 +115,9 @@ public class CommonEvents {
         }
         invalid.forEach((chunk, list) -> {
             for (BlockPos pos : list) {
-                int count = Integer.bitCount(data.get(pos));
+                byte state = data.get(pos);
                 data.set(pos, (byte) 0);
-                Block.popResource(level, pos, new ItemStack(ModItems.THIRD_RAIL.get(), count));
+                ThirdRailItem.dropAll(level, pos, state, 1);
             }
             ModNetwork.syncChunk(level, chunk);
         });
@@ -139,8 +138,7 @@ public class CommonEvents {
                 CurveEntry entry = data.getCurve(curve);
                 data.setCurve(curve, null);
                 if (entry != null)
-                    Block.popResource(level, curve.a(),
-                        new ItemStack(ModItems.THIRD_RAIL.get(), entry.cost() * Integer.bitCount(entry.sides())));
+                    ThirdRailItem.dropAll(level, curve.a(), entry.sides(), entry.cost());
             }
             ModNetwork.syncChunk(level, chunk);
         });

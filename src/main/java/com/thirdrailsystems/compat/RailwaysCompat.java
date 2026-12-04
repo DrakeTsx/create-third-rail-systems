@@ -43,6 +43,8 @@ public final class RailwaysCompat {
                 ThirdRailSystems.id("bogey_menu/category/sbahn"));
 
             addToCategory.invoke(manager, category, ModBogeyStyles.SBAHN, icon("sbahn"), MENU_SCALE);
+            addToCategory.invoke(manager, category, ModBogeyStyles.SBAHN_BOTTOM, icon("sbahn_bottom"), MENU_SCALE);
+            addToCategory.invoke(manager, category, ModBogeyStyles.SBAHN_TOP, icon("sbahn_top"), MENU_SCALE);
             addToCategory.invoke(manager, category, ModBogeyStyles.SBAHN_PLAIN, icon("sbahn_plain"), MENU_SCALE);
             org.slf4j.LoggerFactory.getLogger(ThirdRailSystems.MOD_ID)
                 .info("S-Bahn-Drehgestelle im Drehgestell-Menü von Steam 'n' Rails eingetragen");

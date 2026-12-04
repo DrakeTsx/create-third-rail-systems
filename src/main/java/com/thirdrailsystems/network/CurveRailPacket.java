@@ -4,7 +4,7 @@ import java.util.function.Supplier;
 
 import com.simibubi.create.content.trains.track.BezierConnection;
 import com.simibubi.create.content.trains.track.TrackBlockEntity;
-import com.thirdrailsystems.ModItems;
+import com.thirdrailsystems.RailType;
 import com.thirdrailsystems.ThirdRailItem;
 import com.thirdrailsystems.ThirdRailPath;
 import com.thirdrailsystems.ThirdRailPath.CurveEntry;
@@ -38,7 +38,8 @@ public record CurveRailPacket(BlockPos a, BlockPos b, byte side, boolean remove)
     public void handle(Supplier<NetworkEvent.Context> ctx) {
         ServerPlayer player = ctx.get().getSender();
         ctx.get().setPacketHandled(true);
-        if (player == null || !player.isHolding(ModItems.THIRD_RAIL.get()))
+        RailType type = player == null ? null : ThirdRailItem.heldType(player);
+        if (type == null)
             return;
         if (side != ThirdRailPath.SIDE_A && side != ThirdRailPath.SIDE_B)
             return;
@@ -64,22 +65,26 @@ public record CurveRailPacket(BlockPos a, BlockPos b, byte side, boolean remove)
             if (entry == null)
                 return;
             data.setCurve(key, null);
-            ThirdRailItem.refund(player, entry.cost() * Integer.bitCount(entry.sides()));
+            ThirdRailItem.refundAll(player, entry.sides(), entry.cost());
             ModNetwork.syncChunk(level, new ChunkPos(key.a()));
             level.playSound(null, player.blockPosition(), SoundEvents.NETHERITE_BLOCK_BREAK, SoundSource.BLOCKS, 0.8f, 1.2f);
             player.displayClientMessage(Component.translatable("create_third_rail_systems.msg.removed"), true);
             return;
         }
 
-        if (entry != null && (entry.sides() & side) != 0) {
+        byte old = entry == null ? 0 : entry.sides();
+        if ((old & side) != 0 && ThirdRailPath.typeOf(old, side) == type) {
             player.displayClientMessage(Component.translatable("create_third_rail_systems.msg.already"), true);
             return;
         }
         int cost = entry != null ? entry.cost() : Math.max(1, (int) Math.round(bc.getLength()));
-        if (!ThirdRailItem.consume(player, cost))
+        if (!ThirdRailItem.consume(player, type, cost))
             return;
+        // Andere Bauart auf dieser Seite wird ersetzt, der Spieler bekommt sie zurück
+        if ((old & side) != 0)
+            ThirdRailItem.refund(player, ThirdRailPath.typeOf(old, side), cost);
 
-        byte sides = (byte) ((entry == null ? 0 : entry.sides()) | side);
+        byte sides = ThirdRailPath.withSide(old, side, type);
         data.setCurve(key, new CurveEntry(sides, cost));
         ModNetwork.syncChunk(level, new ChunkPos(key.a()));
         level.playSound(null, player.blockPosition(), SoundEvents.NETHERITE_BLOCK_PLACE, SoundSource.BLOCKS, 0.8f, 1.2f);

@@ -1,5 +1,6 @@
 package com.thirdrailsystems;
 
+import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.Map;
 
@@ -10,62 +11,85 @@ import com.simibubi.create.content.trains.track.TrackShape;
 import dev.engine_room.flywheel.lib.model.baked.PartialModel;
 
 /**
- * 3D-Modelle der Stromschiene, die wir selbst entlang der Gleise zeichnen.
+ * 3D-Modelle der Stromschiene, die wir selbst entlang der Gleise zeichnen – für jede Bauart (RailType) ein Satz.
  * Diese Klasse wird nur auf dem Client geladen (siehe ThirdRailSystems.java).
  */
 public class ModPartialModels {
 
-    private static final Map<String, PartialModel> RAILS = new HashMap<>();
-    private static final Map<String, PartialModel> BRACKETS = new HashMap<>();
-    /** Abdeckungen (Schutzhaube) als eigene Modelle, damit sie umgestaltet werden können. */
-    private static final Map<String, PartialModel> COVERS = new HashMap<>();
-    public static final PartialModel CURVE_RAIL_COVER = PartialModel.of(ThirdRailSystems.id("block/third_rail/curve_rail_cover"));
-    public static final PartialModel RAMP_COVER = PartialModel.of(ThirdRailSystems.id("block/third_rail/ramp_cover"));
-    public static final PartialModel RAMP_MIRRORED_COVER = PartialModel.of(ThirdRailSystems.id("block/third_rail/ramp_mirrored_cover"));
+    /** Alle Modelle einer Bauart. Die Dateinamen haben die Vorsilbe der Bauart (seitlich: keine). */
+    public static final class RailModels {
+        private final Map<String, PartialModel> rails = new HashMap<>();
+        private final Map<String, PartialModel> covers = new HashMap<>();
+        private final Map<String, PartialModel> brackets = new HashMap<>();
+        /** Ein Stück Stromschiene für Kurven (1 Block lang, wird passend gestreckt und gedreht) + Abdeckung + Halterung. */
+        public final PartialModel curveRail, curveCover, curveBracket;
+        /** Auflaufschräge am Ende einer Stromschiene (und gespiegelte Variante), jeweils mit Abdeckung. */
+        public final PartialModel ramp, rampMirrored, rampCover, rampMirroredCover;
 
-    /** Ein Stück Stromschiene für Kurven (1 Block lang, wird passend gestreckt und gedreht). */
-    public static final PartialModel CURVE_RAIL = PartialModel.of(ThirdRailSystems.id("block/third_rail/curve_rail"));
-    /** Halterung für Kurven. */
-    public static final PartialModel CURVE_BRACKET = PartialModel.of(ThirdRailSystems.id("block/third_rail/curve_bracket"));
+        private RailModels(RailType type) {
+            String p = type.modelPrefix;
+            for (String side : new String[] { "a", "b" })
+                for (String shape : new String[] { "zo", "xo", "pd", "nd" }) {
+                    rails.put(side + "_" + shape, model(p + shape + "_" + side));
+                    covers.put(side + "_" + shape, model(p + shape + "_" + side + "_cover"));
+                    brackets.put(side + "_" + shape, model(p + "bracket_" + shape + "_" + side));
+                }
+            curveRail = model(p + "curve_rail");
+            curveCover = model(p + "curve_rail_cover");
+            curveBracket = model(p + "curve_bracket");
+            ramp = model(p + "ramp");
+            rampMirrored = model(p + "ramp_mirrored");
+            rampCover = model(p + "ramp_cover");
+            rampMirroredCover = model(p + "ramp_mirrored_cover");
+        }
 
-    /** S-Bahn-Drehgestell: Rahmen (fest), Schleifschuhe (fest, nur beim Stil mit Stromabnehmer) und ein Radsatz (dreht sich). */
-    public static final PartialModel SBAHN_BOGEY_FRAME = PartialModel.of(ThirdRailSystems.id("block/bogey/sbahn_frame"));
-    public static final PartialModel SBAHN_BOGEY_SHOES = PartialModel.of(ThirdRailSystems.id("block/bogey/sbahn_shoes"));
-    public static final PartialModel SBAHN_BOGEY_WHEELS = PartialModel.of(ThirdRailSystems.id("block/bogey/sbahn_wheels"));
+        private static PartialModel model(String name) {
+            return PartialModel.of(ThirdRailSystems.id("block/third_rail/" + name));
+        }
 
-    /** Auflaufschräge am Ende einer Stromschiene (und gespiegelte Variante). */
-    public static final PartialModel RAMP = PartialModel.of(ThirdRailSystems.id("block/third_rail/ramp"));
-    public static final PartialModel RAMP_MIRRORED = PartialModel.of(ThirdRailSystems.id("block/third_rail/ramp_mirrored"));
+        @Nullable
+        public PartialModel rail(byte side, TrackShape shape) {
+            return rails.get(key(side, shape));
+        }
+
+        @Nullable
+        public PartialModel cover(byte side, TrackShape shape) {
+            return covers.get(key(side, shape));
+        }
+
+        @Nullable
+        public PartialModel bracket(byte side, TrackShape shape) {
+            return brackets.get(key(side, shape));
+        }
+
+        private static String key(byte side, TrackShape shape) {
+            return (side == ThirdRailPath.SIDE_B ? "b" : "a") + "_" + shape.getSerializedName();
+        }
+    }
+
+    private static final Map<RailType, RailModels> BY_TYPE = new EnumMap<>(RailType.class);
 
     static {
-        for (String side : new String[] { "a", "b" })
-            for (String shape : new String[] { "zo", "xo", "pd", "nd" }) {
-                RAILS.put(side + "_" + shape,
-                    PartialModel.of(ThirdRailSystems.id("block/third_rail/" + shape + "_" + side)));
-                COVERS.put(side + "_" + shape,
-                    PartialModel.of(ThirdRailSystems.id("block/third_rail/" + shape + "_" + side + "_cover")));
-                BRACKETS.put(side + "_" + shape,
-                    PartialModel.of(ThirdRailSystems.id("block/third_rail/bracket_" + shape + "_" + side)));
-            }
+        for (RailType type : RailType.values())
+            BY_TYPE.put(type, new RailModels(type));
     }
 
-    @Nullable
-    public static PartialModel rail(byte side, TrackShape shape) {
-        return RAILS.get(key(side, shape));
+    public static RailModels of(RailType type) {
+        return BY_TYPE.get(type);
     }
 
-    @Nullable
-    public static PartialModel bracket(byte side, TrackShape shape) {
-        return BRACKETS.get(key(side, shape));
+    /** S-Bahn-Drehgestell: Rahmen (fest), Schleifschuhe je Bauart (fest) und ein Radsatz (dreht sich). */
+    public static final PartialModel SBAHN_BOGEY_FRAME = PartialModel.of(ThirdRailSystems.id("block/bogey/sbahn_frame"));
+    public static final PartialModel SBAHN_BOGEY_WHEELS = PartialModel.of(ThirdRailSystems.id("block/bogey/sbahn_wheels"));
+    private static final Map<RailType, PartialModel> SBAHN_BOGEY_SHOES = new EnumMap<>(RailType.class);
+
+    static {
+        for (RailType type : RailType.values())
+            SBAHN_BOGEY_SHOES.put(type, PartialModel.of(ThirdRailSystems.id("block/bogey/" + type.modelPrefix + "sbahn_shoes")));
     }
 
-    @Nullable
-    public static PartialModel cover(byte side, TrackShape shape) {
-        return COVERS.get(key(side, shape));
-    }
-
-    private static String key(byte side, TrackShape shape) {
-        return (side == ThirdRailPath.SIDE_B ? "b" : "a") + "_" + shape.getSerializedName();
+    public static PartialModel bogeyShoes(RailType type) {
+        return SBAHN_BOGEY_SHOES.get(type);
     }
 
     /** Sorgt dafür, dass die Modelle früh genug angemeldet werden (beim Start des Clients). */

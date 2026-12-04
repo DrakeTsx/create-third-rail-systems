@@ -57,7 +57,7 @@ public class ThirdRailEnds {
                     continue;
                 for (byte side : new byte[] { ThirdRailPath.SIDE_A, ThirdRailPath.SIDE_B })
                     if ((e.getValue() & side) != 0)
-                        all.addAll(RailGeometry.straightEnds(e.getKey(), shape, side));
+                        all.addAll(RailGeometry.straightEnds(e.getKey(), shape, side, ThirdRailPath.typeOf(e.getValue(), side)));
             }
 
         for (Map<CurveKey, CurveEntry> chunk : ClientThirdRailData.allCurves().values())
@@ -67,7 +67,8 @@ public class ThirdRailEnds {
                     continue;
                 for (byte side : new byte[] { ThirdRailPath.SIDE_A, ThirdRailPath.SIDE_B })
                     if ((e.getValue().sides() & side) != 0)
-                        all.addAll(RailGeometry.curveEnds(e.getKey(), bc, side));
+                        all.addAll(RailGeometry.curveEnds(e.getKey(), bc, side,
+                            ThirdRailPath.typeOf(e.getValue().sides(), side)));
             }
 
         // Nach Block-Spalten sortieren, damit das Suchen schnell geht

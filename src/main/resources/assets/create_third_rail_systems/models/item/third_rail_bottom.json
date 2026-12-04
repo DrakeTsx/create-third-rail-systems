@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "create_third_rail_systems:item/third_rail_bottom"
+  }
+}

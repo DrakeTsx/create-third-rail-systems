@@ -3,7 +3,10 @@ package com.thirdrailsystems.client.bogey;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.simibubi.create.content.trains.bogey.BogeyRenderer;
+import org.jetbrains.annotations.Nullable;
+
 import com.thirdrailsystems.ModPartialModels;
+import com.thirdrailsystems.RailType;
 
 import net.createmod.catnip.data.Iterate;
 import net.createmod.catnip.render.CachedBuffers;
@@ -19,11 +22,12 @@ import net.minecraft.world.level.block.Blocks;
  */
 public class SBahnBogeyRenderer implements BogeyRenderer {
 
-    /** Mit oder ohne Schleifschuhe (zwei Stile im Spiel). */
-    private final boolean withShoes;
+    /** Bauart der Schleifschuhe, oder null für ein Drehgestell ohne Stromabnehmer. */
+    @Nullable
+    private final RailType shoes;
 
-    public SBahnBogeyRenderer(boolean withShoes) {
-        this.withShoes = withShoes;
+    public SBahnBogeyRenderer(@Nullable RailType shoes) {
+        this.shoes = shoes;
     }
 
     /** Höhe der Radachsen über der Unterkante des Gleisblocks und Abstand der Radsätze zur Mitte. */
@@ -41,8 +45,8 @@ public class SBahnBogeyRenderer implements BogeyRenderer {
             .overlay(overlay)
             .renderInto(poseStack, buffer);
 
-        if (withShoes)
-            CachedBuffers.partial(ModPartialModels.SBAHN_BOGEY_SHOES, Blocks.AIR.defaultBlockState())
+        if (shoes != null)
+            CachedBuffers.partial(ModPartialModels.bogeyShoes(shoes), Blocks.AIR.defaultBlockState())
                 .scale(1 - 1 / 512f)
                 .light(light)
                 .overlay(overlay)

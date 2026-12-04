@@ -30,14 +30,16 @@ public final class RailGeometry {
      * Ein Ende: Punkt (Mitte der Stromschiene, in Weltkoordinaten), Richtung aus der Schiene heraus,
      * Richtung nach außen (weg vom Gleis) und zu welchem Stück es gehört.
      */
-    public record RailEnd(Vec3 point, Vec3 dirOut, Vec3 outward, CoverKey owner) {
+    public record RailEnd(Vec3 point, Vec3 dirOut, Vec3 outward, CoverKey owner, RailType type) {
+        /** Zwei Enden gehören zusammen, wenn sie aufeinanderliegen, gegeneinander zeigen und gleich gebaut sind. */
         public boolean connectsTo(RailEnd other) {
-            return other != this && other.point.distanceToSqr(point) <= MATCH_DISTANCE * MATCH_DISTANCE
+            return other != this && other.type == type
+                && other.point.distanceToSqr(point) <= MATCH_DISTANCE * MATCH_DISTANCE
                 && other.dirOut.dot(dirOut) < -0.5;
         }
     }
 
-    public static List<RailEnd> straightEnds(BlockPos pos, TrackShape shape, byte side) {
+    public static List<RailEnd> straightEnds(BlockPos pos, TrackShape shape, byte side, RailType type) {
         ThirdRailPath.Straight g = ThirdRailPath.straight(shape);
         Vec3 dir = new Vec3(g.dx(), 0, g.dz());
         Vec3 outward = new Vec3(g.nx(side), 0, g.nz(side));
@@ -45,12 +47,12 @@ public final class RailGeometry {
             .add(outward.scale(ThirdRailPath.RAIL_CENTER_OFFSET));
         CoverKey owner = CoverKey.straight(pos, side);
         return List.of(
-            new RailEnd(center.add(dir.scale(g.w1())), dir, outward, owner),
-            new RailEnd(center.add(dir.scale(g.w0())), dir.scale(-1), outward, owner));
+            new RailEnd(center.add(dir.scale(g.w1())), dir, outward, owner, type),
+            new RailEnd(center.add(dir.scale(g.w0())), dir.scale(-1), outward, owner, type));
     }
 
     /** Die beiden Enden einer Kurve auf einer Seite (Seite bezogen auf die Richtung von a nach b). */
-    public static List<RailEnd> curveEnds(CurveKey key, BezierConnection bc, byte side) {
+    public static List<RailEnd> curveEnds(CurveKey key, BezierConnection bc, byte side, RailType type) {
         double sign = side == ThirdRailPath.SIDE_B ? -1 : 1;
         Vec3 base = Vec3.atLowerCornerOf(key.a());
         Vec3 firstPos = null, firstNormal = null, firstTangent = null;
@@ -71,17 +73,17 @@ public final class RailGeometry {
         CoverKey owner = CoverKey.curve(key, side);
         double uc = ThirdRailPath.RAIL_CENTER_OFFSET;
         Vec3 o1 = firstNormal.scale(sign), o2 = lastNormal.scale(sign);
-        ends.add(new RailEnd(base.add(firstPos).add(o1.scale(uc)), firstTangent.normalize().scale(-1), o1, owner));
-        ends.add(new RailEnd(base.add(lastPos).add(o2.scale(uc)), lastTangent.normalize(), o2, owner));
+        ends.add(new RailEnd(base.add(firstPos).add(o1.scale(uc)), firstTangent.normalize().scale(-1), o1, owner, type));
+        ends.add(new RailEnd(base.add(lastPos).add(o2.scale(uc)), lastTangent.normalize(), o2, owner, type));
         return ends;
     }
 
     /** Enden eines beliebigen Stücks, oder eine leere Liste wenn es das Stück nicht (mehr) gibt. */
     public static List<RailEnd> ends(net.minecraft.world.level.BlockGetter level, CoverKey piece,
-                                     @Nullable BezierConnection curve) {
+                                     @Nullable BezierConnection curve, RailType type) {
         if (piece.isCurve())
-            return curve == null ? List.of() : curveEnds(piece.curve(), curve, piece.side());
+            return curve == null ? List.of() : curveEnds(piece.curve(), curve, piece.side(), type);
         TrackShape shape = ThirdRailPath.straightShape(level.getBlockState(piece.a()));
-        return shape == null ? List.of() : straightEnds(piece.a(), shape, piece.side());
+        return shape == null ? List.of() : straightEnds(piece.a(), shape, piece.side(), type);
     }
 }

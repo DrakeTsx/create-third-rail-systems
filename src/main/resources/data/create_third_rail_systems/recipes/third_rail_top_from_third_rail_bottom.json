@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    {
+      "item": "create_third_rail_systems:third_rail_bottom"
+    }
+  ],
+  "result": {
+    "item": "create_third_rail_systems:third_rail_top"
+  }
+}

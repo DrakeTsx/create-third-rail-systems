@@ -8,6 +8,7 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.simibubi.create.content.trains.bogey.BogeyVisual;
 import com.simibubi.create.foundation.render.SpecialModels;
 import com.thirdrailsystems.ModPartialModels;
+import com.thirdrailsystems.RailType;
 
 import dev.engine_room.flywheel.api.instance.Instance;
 import dev.engine_room.flywheel.api.visualization.VisualizationContext;
@@ -28,12 +29,13 @@ public class SBahnBogeyVisual implements BogeyVisual {
     private final TransformedInstance wheel1;
     private final TransformedInstance wheel2;
 
-    public SBahnBogeyVisual(VisualizationContext ctx, float partialTick, boolean inContraption, boolean withShoes) {
+    public SBahnBogeyVisual(VisualizationContext ctx, float partialTick, boolean inContraption,
+                            @Nullable RailType shoeType) {
         frame = ctx.instancerProvider()
             .instancer(InstanceTypes.TRANSFORMED, SpecialModels.smoothLit(ModPartialModels.SBAHN_BOGEY_FRAME))
             .createInstance();
-        shoes = withShoes ? ctx.instancerProvider()
-            .instancer(InstanceTypes.TRANSFORMED, SpecialModels.smoothLit(ModPartialModels.SBAHN_BOGEY_SHOES))
+        shoes = shoeType != null ? ctx.instancerProvider()
+            .instancer(InstanceTypes.TRANSFORMED, SpecialModels.smoothLit(ModPartialModels.bogeyShoes(shoeType)))
             .createInstance() : null;
         var wheelInstancer = ctx.instancerProvider()
             .instancer(InstanceTypes.TRANSFORMED, SpecialModels.smoothLit(ModPartialModels.SBAHN_BOGEY_WHEELS));

@@ -9,6 +9,7 @@ import org.joml.Vector3f;
 
 import com.simibubi.create.content.trains.track.BezierConnection;
 import com.simibubi.create.content.trains.track.TrackShape;
+import com.thirdrailsystems.RailType;
 import com.thirdrailsystems.ThirdRailPath;
 import com.thirdrailsystems.ThirdRailPath.CoverKey;
 import com.thirdrailsystems.ThirdRailPath.CurveEntry;
@@ -31,10 +32,12 @@ public class CoverPicker {
 
     public record Hit(CoverKey piece, double distance) {}
 
-    /** Form eines Kurvenstücks im Modell (passt zu curve_rail in tools/generate_resources.py). */
-    private static final AABB CURVE_PIECE = new AABB(
-        1.32 - ThirdRailPath.RAIL_CENTER_OFFSET, 0.56 - 3 / 16.0, -0.03,
-        1.66 - ThirdRailPath.RAIL_CENTER_OFFSET, 0.90 - 3 / 16.0, 1.03);
+    /** Form eines Kurvenstücks im Modell (passt zu curve_rail in tools/generate_resources.py), je nach Bauart. */
+    private static AABB curvePiece(RailType type) {
+        return new AABB(
+            type.uMin - ThirdRailPath.RAIL_CENTER_OFFSET, type.vMin - 3 / 16.0, -0.03,
+            type.uMax - ThirdRailPath.RAIL_CENTER_OFFSET, type.vMax - 3 / 16.0, 1.03);
+    }
 
     @Nullable
     public static Hit pick() {
@@ -68,7 +71,7 @@ public class CoverPicker {
                     for (byte side : new byte[] { ThirdRailPath.SIDE_A, ThirdRailPath.SIDE_B }) {
                         if ((e.getValue() & side) == 0)
                             continue;
-                        AABB box = ThirdRailPath.railBox(shape, side).move(pos);
+                        AABB box = ThirdRailPath.railBox(shape, side, ThirdRailPath.typeOf(e.getValue(), side)).move(pos);
                         Optional<Vec3> hit = box.clip(eye, end);
                         if (hit.isPresent()) {
                             double d = hit.get().distanceTo(eye);
@@ -93,8 +96,9 @@ public class CoverPicker {
                 for (byte side : new byte[] { ThirdRailPath.SIDE_A, ThirdRailPath.SIDE_B }) {
                     if ((e.getValue().sides() & side) == 0)
                         continue;
-                    for (CurveGeometry.Piece piece : CurveGeometry.get(key, side, bc).rails()) {
-                        Double d = clipPiece(piece.pose(), eye.subtract(base), end.subtract(base));
+                    RailType type = ThirdRailPath.typeOf(e.getValue().sides(), side);
+                    for (CurveGeometry.Piece piece : CurveGeometry.get(key, side, type, bc).rails()) {
+                        Double d = clipPiece(piece.pose(), type, eye.subtract(base), end.subtract(base));
                         if (d != null && (best == null || d < best.distance()))
                             best = new Hit(CoverKey.curve(key, side), d);
                     }
@@ -105,11 +109,11 @@ public class CoverPicker {
 
     /** Prüft den Strahl gegen ein (gedrehtes, gestrecktes) Kurvenstück. Gibt die Entfernung zurück oder null. */
     @Nullable
-    private static Double clipPiece(Matrix4f pose, Vec3 from, Vec3 to) {
+    private static Double clipPiece(Matrix4f pose, RailType type, Vec3 from, Vec3 to) {
         Matrix4f inverse = new Matrix4f(pose).invert();
         Vector3f a = inverse.transformPosition(new Vector3f((float) from.x, (float) from.y, (float) from.z));
         Vector3f b = inverse.transformPosition(new Vector3f((float) to.x, (float) to.y, (float) to.z));
-        Optional<Vec3> hit = CURVE_PIECE.clip(new Vec3(a.x, a.y, a.z), new Vec3(b.x, b.y, b.z));
+        Optional<Vec3> hit = curvePiece(type).clip(new Vec3(a.x, a.y, a.z), new Vec3(b.x, b.y, b.z));
         if (hit.isEmpty())
             return null;
         Vector3f world = pose.transformPosition(new Vector3f((float) hit.get().x, (float) hit.get().y, (float) hit.get().z));

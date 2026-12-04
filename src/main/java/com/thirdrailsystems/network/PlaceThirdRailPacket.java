@@ -2,7 +2,7 @@ package com.thirdrailsystems.network;
 
 import java.util.function.Supplier;
 
-import com.thirdrailsystems.ModItems;
+import com.thirdrailsystems.RailType;
 import com.thirdrailsystems.ThirdRailItem;
 import com.thirdrailsystems.ThirdRailPath;
 import com.thirdrailsystems.data.ThirdRailSavedData;
@@ -41,7 +41,8 @@ public record PlaceThirdRailPacket(BlockPos start, BlockPos end, byte side) {
             return;
         if (side != ThirdRailPath.SIDE_A && side != ThirdRailPath.SIDE_B)
             return;
-        if (!player.isHolding(ModItems.THIRD_RAIL.get()))
+        RailType type = ThirdRailItem.heldType(player);
+        if (type == null)
             return;
         if (player.distanceToSqr(Vec3.atCenterOf(end)) > 16 * 16) {
             player.displayClientMessage(Component.translatable("create_third_rail_systems.error.too_far"), true);
@@ -57,19 +58,26 @@ public record PlaceThirdRailPacket(BlockPos start, BlockPos end, byte side) {
         }
 
         ThirdRailSavedData data = ThirdRailSavedData.get(level);
+        // Gebraucht wird ein Item pro Block, auf dem diese Seite noch frei ist oder eine andere Bauart liegt
         int needed = 0;
-        for (BlockPos pos : result.blocks())
-            if ((data.get(pos) & side) == 0)
+        for (BlockPos pos : result.blocks()) {
+            byte state = data.get(pos);
+            if ((state & side) == 0 || ThirdRailPath.typeOf(state, side) != type)
                 needed++;
+        }
         if (needed == 0)
             return;
 
-        if (!ThirdRailItem.consume(player, needed))
+        if (!ThirdRailItem.consume(player, type, needed))
             return;
 
         Set<ChunkPos> changed = new HashSet<>();
         for (BlockPos pos : result.blocks()) {
-            data.set(pos, (byte) (data.get(pos) | side));
+            byte state = data.get(pos);
+            // Liegt dort schon eine andere Bauart, wird sie ersetzt und der Spieler bekommt sie zurück
+            if ((state & side) != 0 && ThirdRailPath.typeOf(state, side) != type)
+                ThirdRailItem.refund(player, ThirdRailPath.typeOf(state, side), 1);
+            data.set(pos, ThirdRailPath.withSide(state, side, type));
             changed.add(new ChunkPos(pos));
         }
         changed.forEach(c -> ModNetwork.syncChunk(level, c));

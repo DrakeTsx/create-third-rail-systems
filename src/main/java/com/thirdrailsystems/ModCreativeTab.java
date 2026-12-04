@@ -20,6 +20,8 @@ public class ModCreativeTab {
         .displayItems((params, output) -> {
             // Stromschiene und Zug
             output.accept(ModItems.THIRD_RAIL.get());
+            output.accept(ModItems.THIRD_RAIL_BOTTOM.get());
+            output.accept(ModItems.THIRD_RAIL_TOP.get());
             output.accept(ModBlocks.CURRENT_COLLECTOR.get());
             output.accept(ModBlocks.WARNING_SIGN.get());
             // Bahnhof

@@ -1,6 +1,6 @@
 # Create: Third-Rail-Systems – Anleitung für den Start
 
-Diese Mod fügt Create (Minecraft 1.20.1, Forge, Create 6) eine **Stromschiene** hinzu, angelehnt an die Hamburger S-Bahn: seitlich bestrichen, mit weißer Schutzhaube und Halterungen alle 4 Blöcke.
+Diese Mod fügt Create (Minecraft 1.20.1, Forge, Create 6) **Stromschienen** in drei Bauarten hinzu – seitlich bestrichen (wie die Hamburger S-Bahn), von unten bestrichen (wie die Berliner S-Bahn) und von oben bestrichen (wie London oder New York) –, dazu passende Drehgestelle mit Schleifschuhen und Bahnhofs-Deko.
 
 Die Stromschiene ist ein Item, das du auf **bereits gebaute Create-Gleise** legst, egal welcher Gleistyp.
 
@@ -31,12 +31,25 @@ Zum Beenden einfach Minecraft schließen.
 ## 4. Die fertige .jar-Datei bauen (für CurseForge, Server, Freunde)
 
 Im Gradle-Fenster: `Tasks` → `build` → **build** doppelklicken.
-Die fertige Mod liegt danach in `build/libs/create-third-rail-systems-1.20.1-0.14.0.jar`.
+Die fertige Mod liegt danach in `build/libs/create-third-rail-systems-1.20.1-0.15.0.jar`.
 Die kommt zusammen mit Create in den `mods`-Ordner.
 
 ## 5. Benutzung im Spiel
 
-Nimm die **Stromschiene** in die Hand. Über der Hotbar steht immer, was du gerade tun kannst.
+Nimm eine **Stromschiene** in die Hand. Über der Hotbar steht immer, was du gerade tun kannst.
+
+### Die drei Bauarten
+
+| Item | Aufbau | Vorbild |
+|---|---|---|
+| **Stromschiene (seitlich bestrichen)** | Schiene mit weißer Haube, Schuh drückt von der Gleisseite gegen die blanke Fläche | S-Bahn Hamburg |
+| **Stromschiene (von unten bestrichen)** | Schiene hängt kopfüber an einem Ausleger, oben und außen abgedeckt, Schuh drückt von unten | S-Bahn Berlin, U-Bahn Hamburg |
+| **Stromschiene (von oben bestrichen)** | Schiene steht auf Isolatoren, darüber ein Schutzbrett, Schuh gleitet oben drauf | London, New York |
+
+- Alle drei werden **genau gleich verlegt** (siehe Tabelle unten) und haben automatische Auflaufschrägen: seitlich bestrichen biegt nach außen weg, von unten bestrichen biegt nach oben, von oben bestrichen nach unten. So kommt der Schuh jeweils sanft auf die Schiene.
+- **Umwandeln:** Eine Stromschiene einzeln in die Werkbank legen macht daraus die nächste Bauart (seitlich → von unten → von oben → seitlich).
+- Legst du eine andere Bauart über eine vorhandene Stromschiene, wird die alte ersetzt und du bekommst sie zurück. Verschiedene Bauarten gehen **nicht ineinander über**: Wo sie aneinanderstoßen, bekommt jede ihre eigene Auflaufschräge.
+- Die Abdeckung (bzw. das Schutzbrett) lässt sich bei allen drei Bauarten wie Copycat-Blöcke gestalten.
 
 | Aktion | Was passiert |
 |---|---|
@@ -64,10 +77,10 @@ Nimm die **Stromschiene** in die Hand. Über der Hotbar steht immer, was du gera
 
 ### S-Bahn-Drehgestell (mit Stromabnehmern)
 
-- Zwei Varianten: **„S-Bahn-Drehgestell (Stromabnehmer)“** und **„S-Bahn-Drehgestell (ohne Stromabnehmer)“** – so können Wagen ohne Stromabnehmer trotzdem dieselben Drehgestelle haben.
+- Vier Varianten: **„S-Bahn-Drehgestell (Stromabnehmer seitlich)“**, **„… (Stromabnehmer von unten)“**, **„… (Stromabnehmer von oben)“** – passend zu den drei Stromschienen – und **„S-Bahn-Drehgestell (ohne Stromabnehmer)“** für Wagen ohne Stromabnehmer.
 - Ein normales **Create-Drehgestell** setzen (klein oder groß) und mit dem **Create-Schraubenschlüssel** anklicken, bis über der Hotbar der gewünschte Name steht.
-- **Mit Steam 'n' Rails** geht es bequemer über dessen **Drehgestell-Menü**: Dort gibt es die Kategorie **„Third-Rail-Systems“** mit beiden Varianten.
-- Es hat **auf beiden Seiten Schleifschuhe**, die genau an der Kontaktfläche der Stromschiene anliegen – egal auf welcher Seite die Stromschiene liegt.
+- **Mit Steam 'n' Rails** geht es bequemer über dessen **Drehgestell-Menü**: Dort gibt es die Kategorie **„Third-Rail-Systems“** mit allen vier Varianten (der kleine Pfeil im Symbol zeigt, von wo der Schuh an die Schiene drückt).
+- Die Varianten mit Stromabnehmer haben **auf beiden Seiten Schleifschuhe**, die genau an der Kontaktfläche der passenden Stromschiene anliegen – egal auf welcher Seite die Stromschiene liegt.
 - Gibt es bisher nur in der kleinen Größe (ein großes Drehgestell wird beim Umschalten automatisch klein).
 - Bisher **nur Optik**.
 
@@ -76,6 +89,7 @@ Nimm die **Stromschiene** in die Hand. Über der Hotbar steht immer, was du gera
 - Den **Stromabnehmer** an die **Seitenfläche eines Drehgestells** setzen, bevor der Zug zusammengebaut wird. Er dreht sich automatisch nach außen.
 - Er sitzt dann einen Block über dem Gleis neben dem Drehgestell, und sein Schleifschuh liegt genau an der Kontaktfläche der Stromschiene an (auf der Seite, auf der du ihn angebracht hast).
 - Bisher **nur Optik**: Der Zug fährt auch ohne Stromschiene.
+- Passt bisher nur zur **seitlich bestrichenen** Stromschiene. Für die anderen Bauarten nimm die passenden S-Bahn-Drehgestelle.
 - Rezept: **Andesitlegierung + Eisenblech + Kupferblech** ergibt 2 Stromabnehmer.
 
 ### Bahnhofs-Deko
@@ -100,13 +114,13 @@ Alles neutral gestaltet (keine echten Firmenlogos).
 - Ein Item reicht für einen Gleisblock. Im Kreativmodus kostet es nichts.
 - Bis zu 64 Blöcke auf einmal. Längere Strecken einfach in mehreren Abschnitten verlegen.
 - Wird das Gleis abgebaut, fällt die Stromschiene als Item heraus.
-- Rezept: **2× Eisenblech + 1× Andesitlegierung + 1× weißer Farbstoff** ergibt 8 Stromschienen.
+- Rezept: **2× Eisenblech + 1× Andesitlegierung + 1× weißer Farbstoff** ergibt 8 Stromschienen (seitlich bestrichen), die du in der Werkbank in die anderen Bauarten umwandeln kannst.
 
-**Stand dieser Version (0.14.0):**
+**Stand dieser Version (0.15.0):**
 
 - Funktioniert auf **geraden, diagonalen und gebogenen** Gleisen. Gerade Stücke verlegst du mit Anfang/Ende, Kurven mit einem Klick.
 - **Steam 'n' Rails:** Auf dessen normalspurigen Gleisen (alle Holz-/Stein-Varianten) funktioniert alles. Auf **Breitspur, Schmalspur und Monorail** lässt sich keine Stromschiene setzen (Meldung über der Hotbar), weil sie dort nicht passt.
-- **Auflaufschrägen kommen automatisch:** Wo eine Stromschiene endet und auf derselben Seite nicht weitergeht, biegt sie auf etwa einem Block nach außen weg. Willst du eine Unterbrechung (Weiche, Bahnübergang), lass einfach ein paar Gleisblöcke frei – beide Enden bekommen ihre Schräge.
+- **Auflaufschrägen kommen automatisch:** Wo eine Stromschiene endet und auf derselben Seite nicht weitergeht, biegt sie auf etwa einem Block weg (je nach Bauart nach außen, oben oder unten). Willst du eine Unterbrechung (Weiche, Bahnübergang), lass einfach ein paar Gleisblöcke frei – beide Enden bekommen ihre Schräge.
 - **A und B bei Kurven:** Die Buchstaben bedeuten bei Kurven nicht zwingend dieselbe Seite wie auf dem geraden Stück davor. Verlass dich auf die gelbe Vorschau und wechsle mit Shift+Mausrad, bis sie auf der richtigen Seite liegt.
 - Lege die Stromschiene wie beim Vorbild auf die **vom Bahnsteig abgewandte Seite**, sonst ragt sie in die Bahnsteigkante.
 - Ihre Oberkante liegt knapp unter dem Block neben dem Drehgestell. Dort soll später der Stromabnehmer sitzen.
@@ -135,7 +149,8 @@ Alles neutral gestaltet (keine echten Firmenlogos).
 | `…/client/CoverRetexturer.java` | Legt die Textur des gewählten Blocks auf die Abdeckung |
 | `…/client/CoverPicker.java` | Erkennt, auf welche Abdeckung du schaust |
 | `…/CurrentCollectorBlock.java`, `…/ModBlocks.java` | Der Stromabnehmer-Block (Form, Ausrichtung beim Setzen) und alle Deko-Blöcke |
-| `…/bogey/ModBogeyStyles.java` | Meldet die beiden S-Bahn-Drehgestelle als Stile bei Create an |
+| `…/RailType.java` | Die drei Bauarten (seitlich, von unten, von oben) und ihre Umrisse |
+| `…/bogey/ModBogeyStyles.java` | Meldet die vier S-Bahn-Drehgestelle als Stile bei Create an |
 | `…/compat/RailwaysCompat.java` | Trägt sie (nur wenn Steam 'n' Rails installiert ist) in dessen Drehgestell-Menü ein |
 | `…/client/bogey/` | Zeichnet das S-Bahn-Drehgestell (normal und über Flywheel) |
 | `…/deco/` | Deko-Blockarten: an der Wand (`WallDecoBlock`), frei stehend (`StandingDecoBlock`), 2 Blöcke hoch (`TallDecoBlock`) |
@@ -160,4 +175,5 @@ Alles neutral gestaltet (keine echten Firmenlogos).
 - **Aussehen der Automaten/Schilder ändern:** Entweder die PNGs in `assets/create_third_rail_systems/textures/block/deco/` direkt mit einem Bildprogramm bearbeiten (32×32 Pixel), oder die Zeichenfunktionen in `tools/generate_deco.py` anpassen. Achtung: Das Skript überschreibt beim nächsten Lauf von Hand bearbeitete PNGs.
 - **Drehgestell-Form ändern:** In `tools/generate_resources.py` die Liste `BOGEY_PARTS` (eckige Teile) und `BOGEY_ROUND` (runde Teile wie Motoren, Federn) bzw. `bogey_wheels_obj` (Räder) anpassen und das Skript neu ausführen.
 - **Stromabnehmer-Form ändern:** In `tools/generate_resources.py` die Liste `PICKUP_PARTS` anpassen und das Skript neu ausführen.
+- **Form einer Bauart ändern:** In `tools/generate_resources.py` steht im Abschnitt `RAIL_TYPES` je Bauart, aus welchen Teilen Schiene, Abdeckung und Halter bestehen und wie sich die Auflaufschräge bewegt. Die passenden Schleifschuhe stehen in `BOGEY_SHOES`. Nach dem Ändern das Skript neu ausführen.
 - **Form der Auflaufschräge ändern:** In `tools/generate_resources.py` die Werte `RAMP_LEN` (Länge), `RAMP_SHIFT` (wie weit sie nach außen biegt) und `RAMP_COVER_DROP` ändern und das Skript neu ausführen.

@@ -3,7 +3,8 @@ package com.thirdrailsystems.client;
 import com.simibubi.create.AllItems;
 import com.simibubi.create.content.trains.track.TrackBlock;
 import com.simibubi.create.content.trains.track.TrackBlockOutline;
-import com.thirdrailsystems.ModItems;
+import com.thirdrailsystems.RailType;
+import com.thirdrailsystems.ThirdRailItem;
 import com.thirdrailsystems.ThirdRailSystems;
 import com.thirdrailsystems.ThirdRailPath;
 import com.thirdrailsystems.ThirdRailPath.CoverKey;
@@ -43,7 +44,7 @@ public class ClientEvents {
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null || mc.screen != null || !Screen.hasShiftDown())
             return;
-        if (!mc.player.isHolding(ModItems.THIRD_RAIL.get()))
+        if (ThirdRailItem.heldType(mc.player) == null)
             return;
         if (event.getScrollDelta() == 0)
             return;
@@ -62,7 +63,7 @@ public class ClientEvents {
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null || mc.screen != null)
             return;
-        if (!mc.player.getItemInHand(event.getHand()).is(ModItems.THIRD_RAIL.get()))
+        if (RailType.of(mc.player.getItemInHand(event.getHand())) == null)
             return;
         TrackBlockOutline.BezierPointSelection curve = TrackBlockOutline.result;
         if (curve == null)
@@ -126,7 +127,7 @@ public class ClientEvents {
         }
         wasOnCover = onCover;
 
-        boolean holding = mc.player.isHolding(ModItems.THIRD_RAIL.get());
+        boolean holding = ThirdRailItem.heldType(mc.player) != null;
         boolean onCurve = TrackBlockOutline.result != null;
         if (holding && (!wasHolding || onCurve != wasOnCurve || mc.player.tickCount % 40 == 0))
             showHint();

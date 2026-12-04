@@ -11,9 +11,10 @@ import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.simibubi.create.content.trains.track.BezierConnection;
 import com.simibubi.create.content.trains.track.TrackBlockOutline;
 import com.simibubi.create.content.trains.track.TrackShape;
-import com.thirdrailsystems.ModItems;
 import com.thirdrailsystems.ModPartialModels;
 import com.thirdrailsystems.RailGeometry;
+import com.thirdrailsystems.RailType;
+import com.thirdrailsystems.ThirdRailItem;
 import com.thirdrailsystems.ThirdRailPath;
 import com.thirdrailsystems.ThirdRailPath.CoverKey;
 import com.thirdrailsystems.ThirdRailPath.CurveEntry;
@@ -84,18 +85,19 @@ public class ThirdRailRenderer {
 
                 ms.pushPose();
                 ms.translate(pos.getX() - cam.x, pos.getY() - cam.y, pos.getZ() - cam.z);
-                for (byte side : new byte[] { ThirdRailPath.SIDE_A, ThirdRailPath.SIDE_B }) {
+                for (byte side : ThirdRailPath.SIDES) {
                     if ((e.getValue() & side) == 0)
                         continue;
-                    draw(renderer, ms, vc, state, ModPartialModels.rail(side, shape), light);
-                    PartialModel cover = ModPartialModels.cover(side, shape);
+                    ModPartialModels.RailModels models = ModPartialModels.of(ThirdRailPath.typeOf(e.getValue(), side));
+                    draw(renderer, ms, vc, state, models.rail(side, shape), light);
+                    PartialModel cover = models.cover(side, shape);
                     BlockState coverState = ClientThirdRailData.getCover(CoverKey.straight(pos, side));
                     if (coverState == null)
                         draw(renderer, ms, vc, state, cover, light);
                     else if (cover != null && cover.get() != null)
                         CoverRetexturer.render(ms.last(), vc, cover.get(), coverState, level, pos, light);
                     if (bracket)
-                        draw(renderer, ms, vc, state, ModPartialModels.bracket(side, shape), light);
+                        draw(renderer, ms, vc, state, models.bracket(side, shape), light);
                 }
                 ms.popPose();
             }
@@ -107,12 +109,6 @@ public class ThirdRailRenderer {
 
     private static void renderCurves(ClientLevel level, Vec3 cam, Frustum frustum, PoseStack ms, VertexConsumer vc,
                                      ModelBlockRenderer renderer, double maxSq) {
-        BakedModel railModel = ModPartialModels.CURVE_RAIL.get();
-        BakedModel coverModel = ModPartialModels.CURVE_RAIL_COVER.get();
-        BakedModel bracketModel = ModPartialModels.CURVE_BRACKET.get();
-        if (railModel == null || coverModel == null || bracketModel == null)
-            return;
-
         for (Map<CurveKey, CurveEntry> chunk : ClientThirdRailData.allCurves().values()) {
             for (Map.Entry<CurveKey, CurveEntry> e : chunk.entrySet()) {
                 CurveKey key = e.getKey();
@@ -126,10 +122,17 @@ public class ThirdRailRenderer {
                     continue;
                 BlockState state = level.getBlockState(a);
 
-                for (byte side : new byte[] { ThirdRailPath.SIDE_A, ThirdRailPath.SIDE_B }) {
+                for (byte side : ThirdRailPath.SIDES) {
                     if ((e.getValue().sides() & side) == 0)
                         continue;
-                    CurveGeometry.Frames frames = CurveGeometry.get(key, side, bc);
+                    RailType type = ThirdRailPath.typeOf(e.getValue().sides(), side);
+                    ModPartialModels.RailModels models = ModPartialModels.of(type);
+                    BakedModel railModel = models.curveRail.get();
+                    BakedModel coverModel = models.curveCover.get();
+                    BakedModel bracketModel = models.curveBracket.get();
+                    if (railModel == null || coverModel == null || bracketModel == null)
+                        continue;
+                    CurveGeometry.Frames frames = CurveGeometry.get(key, side, type, bc);
                     BlockState coverState = ClientThirdRailData.getCover(CoverKey.curve(key, side));
                     ms.pushPose();
                     ms.translate(a.getX() - cam.x, a.getY() - cam.y, a.getZ() - cam.z);
@@ -150,16 +153,15 @@ public class ThirdRailRenderer {
     /** Auflaufschrägen an allen offenen Enden (siehe ThirdRailEnds). */
     private static void renderRamps(ClientLevel level, Vec3 cam, PoseStack ms, VertexConsumer vc,
                                     ModelBlockRenderer renderer, double maxSq) {
-        BakedModel ramp = ModPartialModels.RAMP.get();
-        BakedModel rampMirrored = ModPartialModels.RAMP_MIRRORED.get();
-        BakedModel rampCover = ModPartialModels.RAMP_COVER.get();
-        BakedModel rampMirroredCover = ModPartialModels.RAMP_MIRRORED_COVER.get();
-        if (ramp == null || rampMirrored == null || rampCover == null || rampMirroredCover == null)
-            return;
         BlockState state = net.minecraft.world.level.block.Blocks.IRON_BLOCK.defaultBlockState();
 
         for (RailGeometry.RailEnd end : ThirdRailEnds.get(level)) {
             if (end.point().distanceToSqr(cam) > maxSq)
+                continue;
+            ModPartialModels.RailModels models = ModPartialModels.of(end.type());
+            BakedModel ramp = models.ramp.get(), rampMirrored = models.rampMirrored.get();
+            BakedModel rampCover = models.rampCover.get(), rampMirroredCover = models.rampMirroredCover.get();
+            if (ramp == null || rampMirrored == null || rampCover == null || rampMirroredCover == null)
                 continue;
             Vec3 o = end.outward().normalize();
             Vec3 f = end.dirOut().normalize();
@@ -235,7 +237,10 @@ public class ThirdRailRenderer {
     public static void renderPreview(RenderLevelStageEvent event) {
         Minecraft mc = Minecraft.getInstance();
         ClientLevel level = mc.level;
-        if (level == null || mc.player == null || !mc.player.isHolding(ModItems.THIRD_RAIL.get()))
+        if (level == null || mc.player == null)
+            return;
+        RailType type = ThirdRailItem.heldType(mc.player);
+        if (type == null)
             return;
 
         Vec3 cam = event.getCamera().getPosition();
@@ -249,7 +254,8 @@ public class ThirdRailRenderer {
             CurveKey key = CurveKey.of(curve.blockEntity().getBlockPos(), curve.loc().curveTarget());
             BezierConnection bc = CurveRailPacket.connection(level, key);
             if (bc != null) {
-                boolean taken = (ClientThirdRailData.getCurve(key) & side) != 0;
+                byte existing = ClientThirdRailData.getCurve(key);
+                boolean taken = (existing & side) != 0 && ThirdRailPath.typeOf(existing, side) == type;
                 // Rot auch bei Gleisen mit anderer Spurweite (dort geht keine Stromschiene)
                 boolean removing = Screen.hasShiftDown() || !ThirdRailPath.isSupported(bc.getMaterial());
                 float r = removing ? 1f : taken ? 0.6f : 1f, g = removing ? 0.3f : taken ? 0.6f : 0.85f,
@@ -257,7 +263,7 @@ public class ThirdRailRenderer {
                 VertexConsumer lines = buffers.getBuffer(RenderType.lines());
                 ms.pushPose();
                 ms.translate(key.a().getX() - cam.x, key.a().getY() - cam.y, key.a().getZ() - cam.z);
-                for (List<Vec3> edge : CurveGeometry.get(key, side, bc).outline())
+                for (List<Vec3> edge : CurveGeometry.get(key, side, type, bc).outline())
                     polyline(ms, lines, edge, r, g, b);
                 ms.popPose();
                 buffers.endBatch(RenderType.lines());
@@ -276,14 +282,14 @@ public class ThirdRailRenderer {
 
         if (start == null) {
             if (target != null)
-                outline(ms, lines, level, target, side, cam, 1f, 0.85f, 0.2f);
+                outline(ms, lines, level, target, side, type, cam, 1f, 0.85f, 0.2f);
         } else {
             ThirdRailPath.Result result = ThirdRailPath.compute(level, start, target != null ? target : start);
             boolean ok = result.valid();
             for (BlockPos pos : result.blocks())
-                outline(ms, lines, level, pos, side, cam, ok ? 0.3f : 1f, ok ? 1f : 0.25f, ok ? 0.3f : 0.25f);
+                outline(ms, lines, level, pos, side, type, cam, ok ? 0.3f : 1f, ok ? 1f : 0.25f, ok ? 0.3f : 0.25f);
             if (!ok && result.blocks().isEmpty())
-                outline(ms, lines, level, start, side, cam, 1f, 0.25f, 0.25f);
+                outline(ms, lines, level, start, side, type, cam, 1f, 0.25f, 0.25f);
         }
         buffers.endBatch(RenderType.lines());
     }
@@ -309,12 +315,14 @@ public class ThirdRailRenderer {
             if (bc != null) {
                 ms.pushPose();
                 ms.translate(piece.a().getX() - cam.x, piece.a().getY() - cam.y, piece.a().getZ() - cam.z);
-                for (List<Vec3> edge : CurveGeometry.get(piece.curve(), piece.side(), bc).outline())
+                RailType pieceType = ThirdRailPath.typeOf(ClientThirdRailData.getCurve(piece.curve()), piece.side());
+                for (List<Vec3> edge : CurveGeometry.get(piece.curve(), piece.side(), pieceType, bc).outline())
                     polyline(ms, lines, edge, r, g, b);
                 ms.popPose();
             }
         } else {
-            outline(ms, lines, level, piece.a(), piece.side(), cam, r, g, b);
+            outline(ms, lines, level, piece.a(), piece.side(),
+                ThirdRailPath.typeOf(ClientThirdRailData.get(piece.a()), piece.side()), cam, r, g, b);
         }
         buffers.endBatch(RenderType.lines());
     }
@@ -335,11 +343,11 @@ public class ThirdRailRenderer {
     }
 
     private static void outline(PoseStack ms, VertexConsumer lines, ClientLevel level, BlockPos pos, byte side,
-                                Vec3 cam, float r, float g, float b) {
+                                RailType type, Vec3 cam, float r, float g, float b) {
         TrackShape shape = ThirdRailPath.straightShape(level.getBlockState(pos));
         if (shape == null)
             return;
-        AABB box = ThirdRailPath.railBox(shape, side)
+        AABB box = ThirdRailPath.railBox(shape, side, type)
             .move(pos.getX() - cam.x, pos.getY() - cam.y, pos.getZ() - cam.z);
         LevelRenderer.renderLineBox(ms, lines, box, r, g, b, 1f);
     }

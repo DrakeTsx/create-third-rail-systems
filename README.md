@@ -1,16 +1,16 @@
 # Create: Third-Rail-Systems
 
-An addon for [Create](https://modrinth.com/mod/create) (Minecraft 1.20.1, Forge) that adds **side-contact third rails** for Create trains, inspired by the Hamburg S-Bahn – plus current collectors and station decorations.
+An addon for [Create](https://modrinth.com/mod/create) (Minecraft 1.20.1, Forge) that adds **third rails** for Create trains in three designs – **side contact** (Hamburg S-Bahn), **bottom contact** (Berlin S-Bahn) and **top contact** (London, New York) – plus matching bogeys with collector shoes and station decorations.
 
 ## Features
 
-- **Third Rail** – placed onto existing Create tracks (any track type)
+- **Third Rail** in three designs (side, bottom or top contact) – placed onto existing Create tracks (any track type); convert between designs in the crafting grid
   - Straight & diagonal: right-click start and end, with a live preview
   - Curves: one click covers the whole curve
   - Shift + Scroll switches the side; brackets every 4 blocks; works in multiplayer
   - **Automatic end ramps** with yellow-black warning paint wherever a rail section ends
   - **Copycat-style cover:** right-click the cover with any full block to use its texture (Shift = whole section, wrench = reset)
-- **S-Bahn Bogey** – two new Create bogey styles (cycle with the wrench): with built-in collector shoes on both sides, or without *(decorative for now)*. With Steam 'n' Rails both appear in its bogey menu under "Third-Rail-Systems".
+- **S-Bahn Bogey** – four new Create bogey styles (cycle with the wrench): with collector shoes on both sides for each of the three rail designs, or without *(decorative for now)*. With Steam 'n' Rails all four appear in its bogey menu under "Third-Rail-Systems".
 - **Third Rail Shoe** (current collector) – mounts on the side of a bogey and touches the rail's contact face *(decorative for now)*
 - **Station decorations:** third rail warning sign, ticket machine, snack & drink vending machines, trash bin, recycling station, standing & wall ashtrays
 - Own creative tab, English & German translations

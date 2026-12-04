@@ -48,11 +48,11 @@ public final class RailSections {
 
         while (!queue.isEmpty() && found.size() < MAX_PIECES) {
             CoverKey piece = queue.poll();
-            for (RailEnd end : ends(level, piece)) {
+            for (RailEnd end : ends(level, data, piece)) {
                 for (CoverKey candidate : candidates(level, data, curvesByEnd, end)) {
                     if (found.contains(candidate))
                         continue;
-                    for (RailEnd other : ends(level, candidate))
+                    for (RailEnd other : ends(level, data, candidate))
                         if (other.connectsTo(end)) {
                             found.add(candidate);
                             queue.add(candidate);
@@ -64,9 +64,16 @@ public final class RailSections {
         return found;
     }
 
-    private static List<RailEnd> ends(ServerLevel level, CoverKey piece) {
+    private static List<RailEnd> ends(ServerLevel level, ThirdRailSavedData data, CoverKey piece) {
         BezierConnection bc = piece.isCurve() ? CurveRailPacket.connection(level, piece.curve()) : null;
-        return RailGeometry.ends(level, piece, bc);
+        byte state;
+        if (piece.isCurve()) {
+            CurveEntry entry = data.getCurve(piece.curve());
+            state = entry == null ? 0 : entry.sides();
+        } else {
+            state = data.get(piece.a());
+        }
+        return RailGeometry.ends(level, piece, bc, ThirdRailPath.typeOf(state, piece.side()));
     }
 
     /** Alle belegten Stücke in der Nähe eines Endpunkts. */

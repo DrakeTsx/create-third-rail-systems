@@ -1,0 +1,14 @@
+{
+  "replace": false,
+  "values": [
+    "create_third_rail_systems:current_collector",
+    "create_third_rail_systems:warning_sign",
+    "create_third_rail_systems:ticket_machine",
+    "create_third_rail_systems:snack_machine",
+    "create_third_rail_systems:drink_machine",
+    "create_third_rail_systems:trash_bin",
+    "create_third_rail_systems:recycling_station",
+    "create_third_rail_systems:ashtray",
+    "create_third_rail_systems:wall_ashtray"
+  ]
+}

@@ -1,0 +1,13 @@
+{
+  "parent": "create:block/track/obj_track",
+  "loader": "forge:obj",
+  "flip_v": true,
+  "render_type": "minecraft:cutout_mipped",
+  "model": "create_third_rail_systems:models/block/third_rail/zo_a_cover.obj",
+  "textures": {
+    "rail": "create_third_rail_systems:block/third_rail",
+    "warn": "create_third_rail_systems:block/warning_stripes",
+    "bogey": "create_third_rail_systems:block/bogey",
+    "particle": "create_third_rail_systems:block/bogey"
+  }
+}

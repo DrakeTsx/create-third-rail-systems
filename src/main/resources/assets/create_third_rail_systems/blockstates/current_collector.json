@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=east": {
+      "model": "create_third_rail_systems:block/current_collector"
+    },
+    "facing=south": {
+      "model": "create_third_rail_systems:block/current_collector",
+      "y": 90
+    },
+    "facing=west": {
+      "model": "create_third_rail_systems:block/current_collector",
+      "y": 180
+    },
+    "facing=north": {
+      "model": "create_third_rail_systems:block/current_collector",
+      "y": 270
+    }
+  }
+}

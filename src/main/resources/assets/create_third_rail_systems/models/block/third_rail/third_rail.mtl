@@ -1,0 +1,19 @@
+newmtl m_0
+map_Kd #0
+
+newmtl m_1
+map_Kd #1
+
+newmtl m_2
+map_Kd #2
+
+newmtl none
+
+newmtl m_rail
+map_Kd #rail
+
+newmtl m_warn
+map_Kd #warn
+
+newmtl m_bogey
+map_Kd #bogey

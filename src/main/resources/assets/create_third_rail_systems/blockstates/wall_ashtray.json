@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "create_third_rail_systems:block/wall_ashtray"
+    },
+    "facing=east": {
+      "model": "create_third_rail_systems:block/wall_ashtray",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "create_third_rail_systems:block/wall_ashtray",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "create_third_rail_systems:block/wall_ashtray",
+      "y": 270
+    }
+  }
+}

@@ -1,0 +1,41 @@
+name: Bug report
+description: Something doesn't work or looks wrong
+labels: [ bug ]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What did you do, what did you expect, and what happened instead? Screenshots help a lot.
+    validations:
+      required: true
+  - type: input
+    id: mod-version
+    attributes:
+      label: "Create: Third-Rail-Systems version"
+      placeholder: e.g. 0.15.0
+    validations:
+      required: true
+  - type: input
+    id: create-version
+    attributes:
+      label: Create version
+      placeholder: e.g. 6.0.8
+    validations:
+      required: true
+  - type: input
+    id: forge-version
+    attributes:
+      label: Forge version
+      placeholder: e.g. 47.4.0
+  - type: textarea
+    id: mods
+    attributes:
+      label: Other mods
+      description: Especially Steam 'n' Rails or other train / rendering mods (Embeddium, Oculus, shaders …)
+  - type: textarea
+    id: log
+    attributes:
+      label: Crash report / latest.log
+      description: Paste a link (e.g. mclo.gs) or the relevant part of the log.
+      render: text

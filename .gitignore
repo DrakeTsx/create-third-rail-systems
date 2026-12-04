@@ -1,6 +1,25 @@
+# Gradle / build output
 .gradle/
 build/
-run/
 out/
+run/
+logs/
+
+# IDEs
 .idea/
 *.iml
+*.ipr
+*.iws
+.vscode/
+.classpath
+.project
+.settings/
+bin/
+
+# Python (resource generator)
+__pycache__/
+*.pyc
+
+# OS
+.DS_Store
+Thumbs.db

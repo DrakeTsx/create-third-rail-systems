@@ -1,0 +1,11 @@
+name: Feature request
+description: Suggest a new rail design, bogey, decoration or feature
+labels: [ enhancement ]
+body:
+  - type: textarea
+    id: idea
+    attributes:
+      label: Your idea
+      description: What should be added or changed? Reference photos of real railways are very welcome.
+    validations:
+      required: true

@@ -202,8 +202,7 @@ public class ThirdRailRenderer {
         ms.pushPose();
         ms.last().pose().mul(piece.pose());
         ms.last().normal().mul(piece.normal());
-        renderer.renderModel(ms.last(), vc, state, model, 1f, 1f, 1f, light, OverlayTexture.NO_OVERLAY,
-            ModelData.EMPTY, RenderType.cutoutMipped());
+        QuadWriter.model(ms.last(), vc, state, model, light);
         ms.popPose();
     }
 
@@ -226,8 +225,7 @@ public class ThirdRailRenderer {
                              PartialModel model, int light) {
         if (model == null || model.get() == null)
             return;
-        renderer.renderModel(ms.last(), vc, state, model.get(), 1f, 1f, 1f, light, OverlayTexture.NO_OVERLAY,
-            ModelData.EMPTY, RenderType.cutoutMipped());
+        QuadWriter.model(ms.last(), vc, state, model.get(), light);
     }
 
     /**

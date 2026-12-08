@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.15.1
+- **Fixed:** With shaders (Oculus) and Embeddium, third rails could be drawn as long thin spikes reaching across the landscape or into the sky.
+
 ## 0.15.0
 - **New:** Third rail with **bottom contact** (Berlin S-Bahn style) – hangs upside down from brackets, covered on top and outside.
 - **New:** Third rail with **top contact** (London / New York style) – stands on insulators, with a protection board on top.

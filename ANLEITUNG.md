@@ -31,7 +31,7 @@ Zum Beenden einfach Minecraft schließen.
 ## 4. Die fertige .jar-Datei bauen (für CurseForge, Server, Freunde)
 
 Im Gradle-Fenster: `Tasks` → `build` → **build** doppelklicken.
-Die fertige Mod liegt danach in `build/libs/create-third-rail-systems-1.20.1-0.15.0.jar`.
+Die fertige Mod liegt danach in `build/libs/create-third-rail-systems-1.20.1-0.15.1.jar`.
 Die kommt zusammen mit Create in den `mods`-Ordner.
 
 ## 5. Benutzung im Spiel
@@ -116,7 +116,7 @@ Alles neutral gestaltet (keine echten Firmenlogos).
 - Wird das Gleis abgebaut, fällt die Stromschiene als Item heraus.
 - Rezept: **2× Eisenblech + 1× Andesitlegierung + 1× weißer Farbstoff** ergibt 8 Stromschienen (seitlich bestrichen), die du in der Werkbank in die anderen Bauarten umwandeln kannst.
 
-**Stand dieser Version (0.15.0):**
+**Stand dieser Version (0.15.1):**
 
 - Funktioniert auf **geraden, diagonalen und gebogenen** Gleisen. Gerade Stücke verlegst du mit Anfang/Ende, Kurven mit einem Klick.
 - **Steam 'n' Rails:** Auf dessen normalspurigen Gleisen (alle Holz-/Stein-Varianten) funktioniert alles. Auf **Breitspur, Schmalspur und Monorail** lässt sich keine Stromschiene setzen (Meldung über der Hotbar), weil sie dort nicht passt.

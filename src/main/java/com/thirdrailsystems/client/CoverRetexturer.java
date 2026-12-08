@@ -55,7 +55,7 @@ public class CoverRetexturer {
                 g = (color >> 8 & 255) / 255f;
                 b = (color & 255) / 255f;
             }
-            vc.putBulkData(pose, quad, r, g, b, light, OverlayTexture.NO_OVERLAY);
+            QuadWriter.quad(pose, vc, quad, r, g, b, light);
         }
     }
 
